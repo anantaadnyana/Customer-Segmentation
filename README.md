@@ -60,3 +60,23 @@ Full-stack Business Intelligence & Machine Learning web application for customer
     │   ├── components/
     │   └── lib/api.ts
     └── package.json
+```
+
+## Optional Supabase/PostgreSQL
+
+The API keeps working with the local CSV when `DATABASE_URL` is empty. To use
+Supabase/PostgreSQL for paginated segment data and prediction history:
+
+1. Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL`.
+2. Apply the schema in `backend/db/schema.sql` using the Supabase SQL editor or:
+   `psql $env:DATABASE_URL -f backend/db/schema.sql`
+3. Seed the clustered data idempotently:
+   `backend\venv\Scripts\python.exe -m backend.scripts.seed_supabase --init-schema`
+4. Start FastAPI. `GET /api/clusters/data` now reads from PostgreSQL;
+   `POST /api/clusters/predict` writes to `prediction_logs`; and
+   `GET /api/clusters/predictions?limit=20` returns recent predictions.
+
+If `DATABASE_URL` is set but the database is unavailable, data/history endpoints
+return `503`; predictions still run from the local model. If `DATABASE_URL` is
+empty, data continues to come from `backend/artifacts/ecommerce_logistics_clustered.csv`
+and prediction history is disabled in the UI.

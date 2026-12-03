@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { AuthProvider } from "@/components/auth-provider";
 import { Sidebar } from "@/components/sidebar";
 
 const geistSans = Geist({
@@ -24,10 +25,12 @@ export default function RootLayout({
   return (
     <html lang="id" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
-        <Sidebar />
-        <main className="min-h-screen bg-slate-50 lg:pl-[230px]">
-          {children}
-        </main>
+        <AuthProvider>
+          <Sidebar />
+          <main className="min-h-screen bg-slate-50 lg:pl-[230px]">
+            {children}
+          </main>
+        </AuthProvider>
       </body>
     </html>
   );

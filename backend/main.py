@@ -10,10 +10,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 try:
     from .config import FRONTEND_ORIGINS
+    from .db.connection import Database
     from .routers import clusters, health, legacy
     from .services.artifact_store import ArtifactLoadError, load_artifacts
 except ImportError:  # Allows running `uvicorn main:app` from backend/.
     from config import FRONTEND_ORIGINS  # type: ignore[no-redef]
+    from db.connection import Database  # type: ignore[no-redef]
     from routers import clusters, health, legacy  # type: ignore[no-redef]
     from services.artifact_store import (  # type: ignore[no-redef]
         ArtifactLoadError,
@@ -29,21 +31,40 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Do not crash the process when artifacts are missing.  /api/health must
-    # still be reachable so the frontend can show a useful error.
-    try:
-        app.state.artifacts = load_artifacts()
-        app.state.artifact_error = None
-    except ArtifactLoadError as exc:
-        app.state.artifacts = None
-        app.state.artifact_error = str(exc)
-        logger.error("Artifact loading failed: %s", exc)
-    except Exception as exc:  # pragma: no cover - defensive
-        app.state.artifacts = None
-        app.state.artifact_error = f"Unexpected startup error: {exc}"
-        logger.exception("Unexpected error while loading artifacts")
+    database = Database.from_settings()
+    app.state.database = database
+    app.state.database_error = None
 
-    yield
+    if database.is_configured:
+        try:
+            database.open()
+            logger.info("PostgreSQL connected for clustered data and prediction logs")
+        except Exception as exc:  # pragma: no cover - depends on external DB
+            app.state.database_error = str(exc)
+            logger.error(
+                "PostgreSQL connection failed; DB-backed endpoints will return "
+                "503 and predictions will still run locally: %s",
+                exc,
+            )
+
+    try:
+        # Do not crash the process when artifacts are missing.  /api/health must
+        # still be reachable so the frontend can show a useful error.
+        try:
+            app.state.artifacts = load_artifacts()
+            app.state.artifact_error = None
+        except ArtifactLoadError as exc:
+            app.state.artifacts = None
+            app.state.artifact_error = str(exc)
+            logger.error("Artifact loading failed: %s", exc)
+        except Exception as exc:  # pragma: no cover - defensive
+            app.state.artifacts = None
+            app.state.artifact_error = f"Unexpected startup error: {exc}"
+            logger.exception("Unexpected error while loading artifacts")
+
+        yield
+    finally:
+        database.close()
 
 
 app = FastAPI(

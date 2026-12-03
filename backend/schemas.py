@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -86,3 +87,18 @@ class ClusterDataResponse(BaseModel):
     has_next: bool
     has_prev: bool
     cluster_label: Optional[int] = None
+
+
+class PredictionLogItem(BaseModel):
+    id: int
+    cluster_id: int
+    cluster_name: str
+    created_at: datetime
+    input: Dict[str, Any]
+
+
+class PredictionHistoryResponse(BaseModel):
+    items: List[PredictionLogItem]
+    limit: int
+    total: int
+    database_enabled: bool

@@ -6,11 +6,15 @@ import { usePathname } from "next/navigation";
 import {
   Boxes,
   LayoutDashboard,
+  LogIn,
+  LogOut,
   SlidersHorizontal,
   Table2,
+  UserRound,
   Wifi,
   WifiOff,
 } from "lucide-react";
+import { useAuth } from "@/components/auth-provider";
 import { getHealth } from "@/lib/api";
 import type { HealthResponse } from "@/lib/types";
 
@@ -70,6 +74,86 @@ function Brand() {
         </p>
       </div>
     </Link>
+  );
+}
+
+function AuthPanel() {
+  const { configured, loading, user, signOut } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSignOut() {
+    setError(null);
+    setSigningOut(true);
+    try {
+      await signOut();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Gagal keluar dari akun.",
+      );
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] font-semibold text-slate-400">
+        Memeriksa sesi…
+      </div>
+    );
+  }
+
+  if (!configured) {
+    return (
+      <Link
+        href="/login"
+        className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] font-semibold leading-4 text-amber-800 transition hover:bg-amber-100"
+      >
+        <LogIn size={14} className="mt-0.5 shrink-0" />
+        Auth belum dikonfigurasi
+      </Link>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Link
+        href="/login"
+        className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+      >
+        <LogIn size={15} />
+        Masuk untuk prediksi
+      </Link>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+      <div className="flex items-start gap-2">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
+          <UserRound size={14} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[11px] font-bold text-slate-700">
+            {user.email ?? "Pengguna"}
+          </p>
+          <p className="mt-0.5 text-[10px] text-slate-400">Authenticated</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={handleSignOut}
+        disabled={signingOut}
+        className="mt-2.5 inline-flex h-7 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-[10px] font-bold text-slate-600 transition hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60"
+      >
+        <LogOut size={12} />
+        {signingOut ? "Keluar…" : "Keluar"}
+      </button>
+      {error && (
+        <p className="mt-1.5 text-[10px] leading-4 text-rose-600">{error}</p>
+      )}
+    </div>
   );
 }
 
@@ -137,6 +221,9 @@ export function Sidebar() {
             );
           })}
         </nav>
+        <div className="px-3 pb-3 lg:hidden">
+          <AuthPanel />
+        </div>
       </header>
 
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[230px] flex-col border-r border-slate-200 bg-white px-4 py-5 lg:flex">
@@ -165,7 +252,8 @@ export function Sidebar() {
           })}
         </nav>
 
-        <div className="mt-auto">
+        <div className="mt-auto space-y-3">
+          <AuthPanel />
           <StatusPanel />
         </div>
       </aside>

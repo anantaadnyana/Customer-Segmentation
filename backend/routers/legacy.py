@@ -10,9 +10,10 @@ import logging
 from typing import Any, Optional
 
 import pandas as pd
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 
 try:
+    from ..auth import get_current_user
     from ..schemas import (
         BatchPrediction,
         BatchPredictResponse,
@@ -23,6 +24,7 @@ try:
     from ..services.artifact_store import AppArtifacts
     from ..services.feature_pipeline import cluster_name, predict_cluster
 except ImportError:  # Allows running `uvicorn main:app` from backend/.
+    from auth import get_current_user  # type: ignore[no-redef]
     from schemas import (  # type: ignore[no-redef]
         BatchPrediction,
         BatchPredictResponse,
@@ -108,6 +110,7 @@ def legacy_summary(request: Request) -> dict[str, Any]:
     "/predict",
     response_model=PredictResponse,
     include_in_schema=False,
+    dependencies=[Depends(get_current_user)],
 )
 def legacy_predict(
     payload: CustomerOrderInput,
@@ -134,6 +137,7 @@ def legacy_predict(
     "/predict-batch",
     response_model=BatchPredictResponse,
     include_in_schema=False,
+    dependencies=[Depends(get_current_user)],
 )
 async def legacy_predict_batch(
     request: Request,

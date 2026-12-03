@@ -178,6 +178,21 @@ export interface ClusterPredictionResponse {
   cluster_name: string;
 }
 
+export interface PredictionLogItem {
+  id: number;
+  cluster_id: number;
+  cluster_name: string;
+  created_at: string;
+  input: CustomerOrderInput;
+}
+
+export interface PredictionHistoryResponse {
+  items: PredictionLogItem[];
+  limit: number;
+  total: number;
+  database_enabled: boolean;
+}
+
 export interface HealthResponse {
   status: string;
   model_loaded: boolean;

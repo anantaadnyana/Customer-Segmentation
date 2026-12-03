@@ -1,14 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import {
   CheckCircle2,
+  History,
   LoaderCircle,
+  LogIn,
   Play,
   RefreshCw,
+  ShieldAlert,
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
+import { useAuth } from "@/components/auth-provider";
 import { predictCluster } from "@/lib/api";
 import {
   Badge,
@@ -19,12 +24,15 @@ import {
 } from "@/components/ui";
 import {
   clusterColor,
+  formatCurrency,
+  formatDate,
   formatMetricValue,
   formatNumber,
   formatPercent,
   featureLabel,
 } from "@/lib/format";
 import { useClusterSummary } from "@/lib/use-cluster-summary";
+import { usePredictionHistory } from "@/lib/use-prediction-history";
 import type {
   ClusterPredictionResponse,
   ClusterProfile,
@@ -262,7 +270,9 @@ function profileKeyMetrics(): string[] {
 }
 
 export default function SimulatorPage() {
+  const auth = useAuth();
   const summary = useClusterSummary();
+  const history = usePredictionHistory(20, auth.user?.id ?? null);
   const [form, setForm] = useState<FormValues>(createDefaultForm);
   const [prediction, setPrediction] = useState<ClusterPredictionResponse | null>(
     null,
@@ -318,6 +328,17 @@ export default function SimulatorPage() {
     event.preventDefault();
     setError(null);
 
+    if (!auth.configured) {
+      setError(
+        "Supabase Auth belum dikonfigurasi. Prediction endpoint membutuhkan JWT.",
+      );
+      return;
+    }
+    if (!auth.user) {
+      setError("Silakan masuk terlebih dahulu untuk menjalankan prediksi.");
+      return;
+    }
+
     const { payload, error: validationError } = buildPayload(form);
     if (!payload) {
       setError(validationError);
@@ -330,6 +351,7 @@ export default function SimulatorPage() {
     try {
       const result = await predictCluster(payload);
       setPrediction(result);
+      history.reload();
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -370,6 +392,32 @@ export default function SimulatorPage() {
           description="Semua nilai dikirim sebagai JSON sesuai schema CustomerOrderInput di backend."
           action={<SlidersHorizontal size={18} className="text-slate-400" />}
         >
+          {!auth.loading && (!auth.configured || !auth.user) && (
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900">
+              <div className="flex items-start gap-2">
+                <ShieldAlert size={16} className="mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-xs font-bold">
+                    {auth.configured
+                      ? "Login diperlukan untuk prediksi"
+                      : "Supabase Auth belum dikonfigurasi"}
+                  </p>
+                  <p className="mt-0.5 max-w-xl text-[11px] leading-5 text-amber-700">
+                    {auth.configured
+                      ? "Form tetap bisa diisi, tetapi tombol prediksi dan riwayat hanya aktif setelah masuk."
+                      : "Isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY agar endpoint prediksi dapat diakses."}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/login"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-2.5 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100"
+              >
+                <LogIn size={13} /> Masuk
+              </Link>
+            </div>
+          )}
+
           <div className="mb-5 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -486,7 +534,19 @@ export default function SimulatorPage() {
               </button>
               <button
                 type="submit"
-                disabled={loading}
+                disabled={
+                  loading ||
+                  auth.loading ||
+                  !auth.configured ||
+                  !auth.user
+                }
+                title={
+                  auth.configured
+                    ? auth.user
+                      ? undefined
+                      : "Masuk untuk menjalankan prediksi"
+                    : "Supabase Auth belum dikonfigurasi"
+                }
                 className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
@@ -621,6 +681,137 @@ export default function SimulatorPage() {
             </div>
           </SectionCard>
         </aside>
+      </div>
+
+      <div className="mt-5">
+        <SectionCard
+          title="Riwayat prediksi"
+          description="20 prediksi terbaru dari endpoint GET /api/clusters/predictions."
+          action={
+            <div className="flex items-center gap-2">
+              <History size={16} className="text-slate-400" />
+              <button
+                type="button"
+                onClick={history.reload}
+                disabled={history.loading || !auth.user}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <RefreshCw
+                  size={13}
+                  className={history.loading ? "animate-spin" : ""}
+                />
+                Refresh
+              </button>
+            </div>
+          }
+        >
+          {!auth.configured ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800">
+              Riwayat membutuhkan Supabase Auth. Isi{" "}
+              <code>NEXT_PUBLIC_SUPABASE_URL</code> dan{" "}
+              <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> di{" "}
+              <code>frontend/.env.local</code>.
+            </div>
+          ) : auth.loading ? (
+            <div className="flex min-h-[120px] items-center justify-center gap-2 text-xs font-semibold text-slate-400">
+              <LoaderCircle size={15} className="animate-spin" /> Memeriksa
+              sesi…
+            </div>
+          ) : !auth.user ? (
+            <div className="flex min-h-[120px] flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-5 text-center">
+              <p className="text-xs font-bold text-slate-700">
+                Masuk untuk melihat riwayat prediksi
+              </p>
+              <p className="max-w-md text-[11px] leading-5 text-slate-400">
+                Riwayat difilter berdasarkan akun yang sedang login. Dashboard
+                dan eksplorasi cluster tetap dapat diakses tanpa akun.
+              </p>
+              <Link
+                href="/login"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-[11px] font-bold text-white transition hover:bg-indigo-700"
+              >
+                <LogIn size={13} /> Masuk
+              </Link>
+            </div>
+          ) : (
+            <>
+              {history.error && (
+                <InlineError
+                  message={`Gagal memuat riwayat prediksi: ${history.error.message}`}
+                />
+              )}
+
+              {history.data && !history.data.database_enabled ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800">
+                  Riwayat prediksi membutuhkan <code>DATABASE_URL</code>. Selama
+                  database belum dikonfigurasi, prediksi tetap berjalan dan data
+                  dashboard tetap dibaca dari CSV lokal.
+                </div>
+              ) : history.loading && !history.data ? (
+                <div className="flex min-h-[120px] items-center justify-center gap-2 text-xs font-semibold text-slate-400">
+                  <LoaderCircle size={15} className="animate-spin" /> Memuat
+                  riwayat…
+                </div>
+              ) : history.data && history.data.items.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                        <th className="px-2 py-2">Waktu</th>
+                        <th className="px-2 py-2">Cluster</th>
+                        <th className="px-2 py-2">Persona</th>
+                        <th className="px-2 py-2">Kategori</th>
+                        <th className="px-2 py-2">Nilai order</th>
+                        <th className="px-2 py-2">Lokasi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {history.data.items.map((item) => (
+                        <tr
+                          key={item.id}
+                          className="border-b border-slate-50 last:border-0"
+                        >
+                          <td className="whitespace-nowrap px-2 py-3 text-slate-500">
+                            {formatDate(item.created_at)}
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-3">
+                            <span className="inline-flex items-center gap-2 font-semibold text-slate-700">
+                              <span
+                                className="h-2 w-2 rounded-full"
+                                style={{
+                                  backgroundColor: clusterColor(item.cluster_id),
+                                }}
+                              />
+                              C{item.cluster_id}
+                            </span>
+                          </td>
+                          <td className="min-w-[180px] px-2 py-3 font-medium text-slate-700">
+                            {item.cluster_name}
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-3 text-slate-500">
+                            {item.input.product_category}
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-3 text-slate-500">
+                            {formatCurrency(item.input.total_order_value_usd)}
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-3 text-slate-500">
+                            {item.input.location_type}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <EmptyState
+                  title="Belum ada riwayat"
+                  message="Jalankan prediksi pertama untuk mulai mencatat riwayat ke database."
+                  className="min-h-[120px]"
+                />
+              )}
+            </>
+          )}
+        </SectionCard>
       </div>
     </div>
   );

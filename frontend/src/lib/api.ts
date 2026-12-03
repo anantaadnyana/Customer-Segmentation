@@ -1,3 +1,4 @@
+import { supabase } from "./supabase";
 import type {
   ClusterDataQuery,
   ClusterDataResponse,
@@ -5,6 +6,7 @@ import type {
   ClusterSummary,
   CustomerOrderInput,
   HealthResponse,
+  PredictionHistoryResponse,
 } from "./types";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
@@ -87,6 +89,19 @@ export async function apiFetch<T>(
     const headers = new Headers(init.headers);
     if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
+    }
+
+    if (supabase && !headers.has("Authorization")) {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (token) {
+          headers.set("Authorization", `Bearer ${token}`);
+        }
+      } catch {
+        // The request will return 401/503 and the UI will surface a useful
+        // message. Never block a public request because auth storage failed.
+      }
     }
 
     const response = await fetch(`${API_URL}${path}`, {
@@ -172,6 +187,18 @@ export function predictCluster(
     body: JSON.stringify(payload),
     signal,
   });
+}
+
+export function getPredictionHistory(
+  limit = 20,
+  signal?: AbortSignal,
+): Promise<PredictionHistoryResponse> {
+  const params = new URLSearchParams();
+  params.set("limit", String(limit));
+  return apiFetch<PredictionHistoryResponse>(
+    `/api/clusters/predictions?${params.toString()}`,
+    { signal },
+  );
 }
 
 export function getHealth(signal?: AbortSignal): Promise<HealthResponse> {

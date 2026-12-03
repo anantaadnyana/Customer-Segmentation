@@ -60,6 +60,37 @@ if FEATURE_SET not in FEATURES:
 DEFAULT_PAGE_SIZE = 100
 MAX_PAGE_SIZE = 500
 
+PREDICTION_HISTORY_DEFAULT_LIMIT = 20
+PREDICTION_HISTORY_MAX_LIMIT = 100
+
+# Optional Supabase/PostgreSQL connection.  An empty value keeps the API fully
+# functional using the local clustered CSV artifacts.
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+DATABASE_POOL_MIN = int(os.getenv("DATABASE_POOL_MIN", "1"))
+DATABASE_POOL_MAX = int(os.getenv("DATABASE_POOL_MAX", "5"))
+DATABASE_CONNECT_TIMEOUT = int(os.getenv("DATABASE_CONNECT_TIMEOUT", "10"))
+
+if DATABASE_POOL_MIN < 0:
+    raise RuntimeError("DATABASE_POOL_MIN must be >= 0")
+if DATABASE_POOL_MAX < 1:
+    raise RuntimeError("DATABASE_POOL_MAX must be >= 1")
+if DATABASE_POOL_MIN > DATABASE_POOL_MAX:
+    raise RuntimeError("DATABASE_POOL_MIN cannot exceed DATABASE_POOL_MAX")
+if DATABASE_CONNECT_TIMEOUT < 1:
+    raise RuntimeError("DATABASE_CONNECT_TIMEOUT must be >= 1")
+
+# Supabase Auth is optional locally, but predict/history endpoints return 503
+# until either SUPABASE_URL (JWKS) or SUPABASE_JWT_SECRET (legacy HS256) is set.
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_JWT_SECRET = os.getenv("SUPABASE_JWT_SECRET", "").strip()
+SUPABASE_JWT_AUDIENCE = os.getenv(
+    "SUPABASE_JWT_AUDIENCE", "authenticated"
+).strip()
+SUPABASE_JWT_ISSUER = os.getenv(
+    "SUPABASE_JWT_ISSUER",
+    f"{SUPABASE_URL}/auth/v1" if SUPABASE_URL else "",
+).strip()
+
 # Explicit origins are required because allow_credentials=True cannot be
 # combined with allow_origins=["*"].
 FRONTEND_ORIGINS = [
