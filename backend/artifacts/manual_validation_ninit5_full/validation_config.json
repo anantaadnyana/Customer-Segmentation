@@ -1,0 +1,28 @@
+{
+  "csv": "backend/ecommerce_logistics.csv",
+  "ks": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "gamma": 2.0,
+  "init": "random",
+  "n_init_km": 20,
+  "kp_n_init": 5,
+  "idx_eval_size": 3500,
+  "n_customers": 24550,
+  "preprocessing": {
+    "robust_center_allclose": true,
+    "robust_scale_allclose": true,
+    "ohe_categories_equal": true,
+    "ohe_matrix_equal": true,
+    "ohe_names_equal": true,
+    "kmeans_matrix_allclose": true
+  }
+}
