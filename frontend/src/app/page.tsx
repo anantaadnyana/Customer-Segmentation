@@ -8,6 +8,11 @@ import {
   RefreshCw,
   Shuffle,
   Users,
+  Wallet,
+  Tag,
+  Truck,
+  RotateCcw,
+  ShieldAlert,
 } from "lucide-react";
 import {
   CategoricalComparisonChart,
@@ -68,6 +73,7 @@ export default function Home() {
 
   const { model, evaluation, selection, feature_schema: featureSchema } = data;
   const manual = evaluation.manual;
+  const kpis = data.kpis?.overall;
   const totalCustomers =
     model.n_customers ||
     data.clusters.reduce((total, cluster) => total + cluster.size, 0);
@@ -156,6 +162,74 @@ export default function Home() {
           badge="Independence"
         />
       </section>
+
+      {kpis && (
+        <section className="mt-5">
+          <SectionCard
+            title="Tujuh KPI Bisnis"
+            description={`Dihitung dari ${formatNumber(kpis.sample_size)} baris data bersih. Nilai tingkat di atas ditampilkan dalam persen.`}
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <KpiCard
+                label="Total Nilai Penjualan (GMV)"
+                value={`$${formatNumber(kpis.kpi_01_gmv.total, 2)}`}
+                detail={`AOV: $${formatNumber(kpis.kpi_01_gmv.aov, 2)}`}
+                icon={Wallet}
+                tone="bg-emerald-50 text-emerald-600"
+                badge="Penjualan"
+              />
+              <KpiCard
+                label="Median Nilai Pesanan"
+                value={`$${formatNumber(kpis.kpi_02_mov.median, 2)}`}
+                detail={`IQR: $${formatNumber(kpis.kpi_02_mov.q1, 2)} – $${formatNumber(kpis.kpi_02_mov.q3, 2)}`}
+                icon={Tag}
+                tone="bg-blue-50 text-blue-600"
+                badge="Median order"
+              />
+              <KpiCard
+                label="Rata-rata Tingkat Diskon"
+                value={formatPercent(kpis.kpi_03_discount_rate.mean)}
+                detail={`Median: ${formatPercent(kpis.kpi_03_discount_rate.median)}`}
+                icon={Tag}
+                tone="bg-amber-50 text-amber-600"
+                badge="Diskon"
+              />
+              <KpiCard
+                label="Pengiriman Tepat Waktu"
+                value={formatPercent(kpis.kpi_04_otdr)}
+                detail="Pengiriman berstatus On Time"
+                icon={Truck}
+                tone="bg-cyan-50 text-cyan-600"
+                badge="Ketepatan kirim"
+              />
+              <KpiCard
+                label="Rata-rata Keterlambatan Kirim"
+                value={`${formatNumber(kpis.kpi_05_avg_delay.mean, 2)} hari`}
+                detail={`Median: ${formatNumber(kpis.kpi_05_avg_delay.median, 2)} hari`}
+                icon={Truck}
+                tone="bg-violet-50 text-violet-600"
+                badge="Durasi"
+              />
+              <KpiCard
+                label="Tingkat Pengembalian Pesanan"
+                value={formatPercent(kpis.kpi_06_return_rate)}
+                detail="Pesanan dengan produk dikembalikan"
+                icon={RotateCcw}
+                tone="bg-rose-50 text-rose-600"
+                badge="Retur"
+              />
+              <KpiCard
+                label="Tingkat Fraud Pesanan"
+                value={formatPercent(kpis.kpi_07_fraud_rate.fraud_rate)}
+                detail={`Pembayaran gagal: ${formatPercent(kpis.kpi_07_fraud_rate.payment_failure_rate)}`}
+                icon={ShieldAlert}
+                tone="bg-red-50 text-red-600"
+                badge="Risiko"
+              />
+            </div>
+          </SectionCard>
+        </section>
+      )}
 
       <section className="mt-5">
         <SectionCard

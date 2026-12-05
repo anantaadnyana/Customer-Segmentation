@@ -16,12 +16,12 @@ import type { ClusterProfile, SelectionCandidate } from "@/lib/types";
 import {
   CATEGORICAL_FEATURE_LABELS,
   clusterColor,
+  clusterShortLabel,
   featureLabel,
   formatCompact,
   formatMetricValue,
   formatNumber,
   formatPercent,
-  shortClusterName,
 } from "@/lib/format";
 
 const CATEGORY_COLORS = [
@@ -147,7 +147,7 @@ export function NumericComparisonChart({
   );
 
   const data = clusters.map((cluster) => ({
-    name: shortClusterName(cluster.cluster_name, 20),
+    name: clusterShortLabel(cluster.cluster_label, cluster.cluster_name),
     fullName: cluster.cluster_name,
     value: cluster.numeric_means[metric] ?? 0,
     zscore: cluster.numeric_zscore_vs_overall[metric] ?? 0,
@@ -201,7 +201,7 @@ export function NumericComparisonChart({
             <YAxis
               type="category"
               dataKey="name"
-              width={132}
+              width={112}
               axisLine={false}
               tickLine={false}
               tick={{ fill: "#64748b", fontSize: 11 }}
@@ -209,6 +209,7 @@ export function NumericComparisonChart({
             <Tooltip
               cursor={{ fill: "#f8fafc" }}
               contentStyle={TOOLTIP_STYLE}
+              labelFormatter={(_label, payload) => String(payload?.[0]?.payload?.fullName ?? _label)}
               formatter={(value) => [
                 formatMetricValue(metric, Number(value)),
                 featureLabel(metric),
@@ -282,7 +283,7 @@ export function CategoricalComparisonChart({
   const data = clusters.map((cluster) => {
     const distribution = cluster.categorical_distribution[feature] ?? {};
     const row: Record<string, string | number> = {
-      name: shortClusterName(cluster.cluster_name, 18),
+      name: `C${cluster.cluster_label}`,
       fullName: cluster.cluster_name,
     };
 
@@ -345,6 +346,7 @@ export function CategoricalComparisonChart({
             <Tooltip
               cursor={{ fill: "#f8fafc" }}
               contentStyle={TOOLTIP_STYLE}
+              labelFormatter={(_label, payload) => String(payload?.[0]?.payload?.fullName ?? _label)}
               formatter={(value, name) => [
                 formatPercent(Number(value)),
                 String(name),

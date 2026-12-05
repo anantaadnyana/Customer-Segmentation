@@ -1,4 +1,4 @@
--- Supabase/PostgreSQL schema for the customer segmentation dashboard.
+﻿-- Supabase/PostgreSQL schema for the customer segmentation dashboard.
 -- Apply this once in the Supabase SQL editor or with:
 --   psql $env:DATABASE_URL -f backend/db/schema.sql
 

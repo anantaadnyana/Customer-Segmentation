@@ -1,4 +1,4 @@
-"""Supabase JWT authentication for write/history endpoints."""
+﻿"""Supabase JWT authentication for write/history endpoints."""
 
 from __future__ import annotations
 

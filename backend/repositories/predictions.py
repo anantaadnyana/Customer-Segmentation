@@ -61,6 +61,7 @@ def fetch_predictions(
             "cluster_id": row.cluster_id,
             "cluster_name": row.cluster_name,
             "created_at": row.created_at,
+            "recommendation": row.input.get("recommendation") if isinstance(row.input, dict) else None,
         }
         for row in rows
     ]

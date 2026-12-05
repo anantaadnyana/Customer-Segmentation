@@ -423,11 +423,106 @@ def _cluster_names(
     return names
 
 
+def _percentage_flag(series: pd.Series, affirmative: set[str]) -> float:
+    normalized = series.astype("string").str.strip().str.casefold()
+    valid = normalized.notna()
+    if not valid.any():
+        raise ValueError(f"KPI flag column {series.name!r} contains no valid values.")
+    return float(normalized.loc[valid].isin(affirmative).mean() * 100.0)
+
+
+def _kpi_metrics(frame: pd.DataFrame) -> dict[str, Any]:
+    """Compute report KPIs in percent units from the cleaned transaction rows."""
+    if frame.empty:
+        raise ValueError("Cannot calculate KPI metrics from an empty frame.")
+    if "total_order_value_usd" not in frame.columns:
+        raise KeyError("KPI source data is missing 'total_order_value_usd'.")
+
+    order_value = pd.to_numeric(frame["total_order_value_usd"], errors="coerce").dropna()
+    if order_value.empty:
+        raise ValueError("KPI order value column contains no valid values.")
+
+    if "discount_applied_percent" not in frame.columns:
+        discount = pd.Series(0.0, index=frame.index, name="discount_applied_percent")
+    else:
+        discount = pd.to_numeric(frame["discount_applied_percent"], errors="coerce").dropna()
+    if "delivery_delay_days" not in frame.columns:
+        delay = pd.Series(0.0, index=frame.index, name="delivery_delay_days")
+    else:
+        delay = pd.to_numeric(frame["delivery_delay_days"], errors="coerce").dropna()
+    if discount.empty or delay.empty:
+        raise ValueError("KPI numeric source columns contain no valid values.")
+
+    def flag_column(source: str, fallback: str | None = None) -> pd.Series:
+        if source in frame.columns:
+            return frame[source]
+        if fallback and fallback in frame.columns:
+            return frame[fallback]
+        raise KeyError(f"KPI source data is missing '{source}'.")
+
+    returned = flag_column("product_returned", "return_rate")
+    fraud = flag_column("fraud_flag", "fraud_rate")
+    delivery = (
+        frame["delivery_status"]
+        if "delivery_status" in frame.columns
+        else pd.Series("", index=frame.index, name="delivery_status")
+    )
+    payment = (
+        frame["payment_status"]
+        if "payment_status" in frame.columns
+        else pd.Series("", index=frame.index, name="payment_status")
+    )
+    if discount.empty or delay.empty:
+        raise ValueError("KPI numeric source columns contain no valid values.")
+
+    return {
+        "sample_size": int(len(frame)),
+        "kpi_01_gmv": {
+            "total": float(order_value.sum()),
+            "aov": float(order_value.mean()),
+        },
+        "kpi_02_mov": {
+            "median": float(order_value.median()),
+            "q1": float(order_value.quantile(0.25)),
+            "q3": float(order_value.quantile(0.75)),
+        },
+        "kpi_03_discount_rate": {
+            "mean": float(discount.mean()),
+            "median": float(discount.median()),
+        },
+        "kpi_04_otdr": _percentage_flag(delivery, {"on time"}),
+        "kpi_05_avg_delay": {
+            "mean": float(delay.mean()),
+            "median": float(delay.median()),
+        },
+        "kpi_06_return_rate": _percentage_flag(
+            returned, {"yes", "1", "true"}
+        ),
+        "kpi_07_fraud_rate": {
+            "fraud_rate": _percentage_flag(fraud, {"yes", "1", "true"}),
+            "payment_failure_rate": _percentage_flag(payment, {"failed"}),
+        },
+    }
+
+
+def _kpis_by_cluster(
+    frame: pd.DataFrame, labels: np.ndarray
+) -> dict[str, Any]:
+    if len(frame) != len(labels):
+        raise ValueError("KPI rows and cluster labels must have equal lengths.")
+    grouped: dict[str, Any] = {}
+    for cluster in sorted(np.unique(labels)):
+        mask = np.asarray(labels) == cluster
+        grouped[f"C{int(cluster)}"] = _kpi_metrics(frame.loc[mask])
+    return grouped
+
+
 def _cluster_profiles(
     base: pd.DataFrame,
     labels: np.ndarray,
     names: Mapping[int, str],
     spec: Mapping[str, Any],
+    kpis_by_cluster: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     num_features = list(spec["num"])
     cat_features = list(spec["cat"])
@@ -475,6 +570,7 @@ def _cluster_profiles(
                 "categorical_lift": {
                     col: cat_lifts[col][cluster_int] for col in cat_features
                 },
+                "kpis": (kpis_by_cluster or {}).get(f"C{cluster_int}"),
             }
         )
     return profiles
@@ -646,7 +742,37 @@ def export_best_manual_model(
 
     labels = np.asarray(model.labels_)
     names = _cluster_names(matrices["base"], labels, spec)
-    profiles = _cluster_profiles(matrices["base"], labels, names, spec)
+    if "order_id" in df_customer.columns:
+        transaction_rows = df_customer.copy()
+        transaction_rows["cluster_label"] = labels
+        kpis = _kpi_metrics(transaction_rows)
+        kpis_by_cluster = _kpis_by_cluster(transaction_rows, labels)
+    else:
+        if "customer_id" not in df_customer.columns:
+            raise KeyError("KPI/report source data requires 'customer_id'.")
+        if df_customer["customer_id"].duplicated().any():
+            raise ValueError("Model input must contain one row per customer.")
+        # Model input is customer-aggregated, while KPI values are transaction-level.
+        customer_labels = pd.DataFrame(
+            {"customer_id": df_customer["customer_id"], "cluster_label": labels}
+        )
+        transaction_source_path = Path(__file__).resolve().parent / "ecommerce_logistics.csv"
+        try:
+            from .validate_manual_clustering import load_and_prepare
+        except ImportError:
+            from validate_manual_clustering import load_and_prepare  # type: ignore[no-redef]
+
+        _, cleaned_transactions, _, _ = load_and_prepare(transaction_source_path)
+        transaction_rows = cleaned_transactions.merge(
+            customer_labels, on="customer_id", how="inner", validate="many_to_one"
+        )
+        kpis = _kpi_metrics(transaction_rows)
+        kpis_by_cluster = _kpis_by_cluster(
+            transaction_rows, transaction_rows["cluster_label"].to_numpy()
+        )
+    profiles = _cluster_profiles(
+        matrices["base"], labels, names, spec, kpis_by_cluster
+    )
     gower_sil = _gower_silhouette(gower_matrix, labels, idx_eval)
 
     clustered = df_customer.reset_index(drop=True).copy()
@@ -791,6 +917,10 @@ def export_best_manual_model(
                 "adjusted_rand_index_vs_old_segment": ari_old,
             },
             "library_reference": library_reference,
+        },
+        "kpis": {
+            "overall": kpis,
+            "by_cluster": kpis_by_cluster,
         },
         "feature_schema": {
             "features": {

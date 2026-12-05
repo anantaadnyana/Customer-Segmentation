@@ -22,7 +22,11 @@ interface AuthContextValue {
   session: Session | null;
   user: User | null;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<SignUpResult>;
+  signUp: (
+    email: string,
+    password: string,
+    displayName: string,
+  ) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
 }
 
@@ -83,20 +87,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(data.session);
   }, []);
 
-  const signUp = useCallback(async (email: string, password: string) => {
-    const client = requireClient();
-    const { data, error } = await client.auth.signUp({
-      email,
-      password,
-      options:
-        typeof window === "undefined"
-          ? undefined
-          : { emailRedirectTo: `${window.location.origin}/login` },
-    });
-    if (error) throw error;
-    setSession(data.session);
-    return { needsEmailConfirmation: data.session === null };
-  }, []);
+  const signUp = useCallback(
+    async (email: string, password: string, displayName: string) => {
+      const client = requireClient();
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { display_name: displayName },
+          ...(typeof window === "undefined"
+            ? {}
+            : { emailRedirectTo: `${window.location.origin}/login` }),
+        },
+      });
+      if (error) throw error;
+      setSession(data.session);
+      return { needsEmailConfirmation: data.session === null };
+    },
+    [],
+  );
 
   const signOut = useCallback(async () => {
     const client = requireClient();

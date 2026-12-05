@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import type {
+  BatchPredictResponse,
   ClusterDataQuery,
   ClusterDataResponse,
   ClusterPredictionResponse,
@@ -185,6 +186,19 @@ export function predictCluster(
   return apiFetch<ClusterPredictionResponse>("/api/clusters/predict", {
     method: "POST",
     body: JSON.stringify(payload),
+    signal,
+  });
+}
+
+export async function predictClusterBatch(
+  file: File,
+  signal?: AbortSignal,
+): Promise<BatchPredictResponse> {
+  const body = new FormData();
+  body.append("file", file);
+  return apiFetch<BatchPredictResponse>("/api/clusters/predict/batch", {
+    method: "POST",
+    body,
     signal,
   });
 }

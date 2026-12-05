@@ -125,6 +125,16 @@ export function clusterColor(label: number): string {
   return CLUSTER_COLORS[Math.abs(label) % CLUSTER_COLORS.length];
 }
 
+export function clusterShortLabel(label: number, fullName: string): string {
+  const normalized = fullName.toLowerCase();
+  if (normalized.includes("budget")) return `C${label} · Budget`;
+  if (normalized.includes("bulk home")) return `C${label} · Bulk Home`;
+  if (normalized.includes("grocery")) return `C${label} · Grocery`;
+  if (normalized.includes("rural")) return `C${label} · Rural Risk`;
+  if (normalized.includes("premium")) return `C${label} · Premium`;
+  return `C${label}`;
+}
+
 export function shortClusterName(name: string, maximum = 26): string {
   if (name.length <= maximum) return name;
   return `${name.slice(0, maximum - 1).trimEnd()}…`;

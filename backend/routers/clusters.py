@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import logging
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+import numpy as np
+import pandas as pd
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 
 try:
     from ..auth import AuthUser, get_current_user
@@ -17,6 +21,8 @@ try:
     )
     from ..db.connection import DatabaseUnavailable
     from ..schemas import (
+        BatchPrediction,
+        BatchPredictResponse,
         ClusterDataResponse,
         ClusterPredictionResponse,
         CustomerOrderInput,
@@ -27,11 +33,11 @@ try:
         UnknownClusterLabel,
         fetch_cluster_data_page,
     )
-    from ..services.feature_pipeline import predict_cluster
+    from ..services.feature_pipeline import cluster_name, predict_cluster, predict_labels
     from ..services.prediction_service import (
         get_prediction_history as fetch_prediction_history,
     )
-    from ..services.prediction_service import log_prediction
+    from ..services.prediction_service import log_prediction, log_predictions
 except ImportError:  # Allows running `uvicorn main:app` from backend/.
     from auth import AuthUser, get_current_user  # type: ignore[no-redef]
     from config import (  # type: ignore[no-redef]
@@ -42,6 +48,8 @@ except ImportError:  # Allows running `uvicorn main:app` from backend/.
     )
     from db.connection import DatabaseUnavailable  # type: ignore[no-redef]
     from schemas import (  # type: ignore[no-redef]
+        BatchPrediction,
+        BatchPredictResponse,
         ClusterDataResponse,
         ClusterPredictionResponse,
         CustomerOrderInput,
@@ -52,11 +60,18 @@ except ImportError:  # Allows running `uvicorn main:app` from backend/.
         UnknownClusterLabel,
         fetch_cluster_data_page,
     )
-    from services.feature_pipeline import predict_cluster  # type: ignore[no-redef]
+    from services.feature_pipeline import (  # type: ignore[no-redef]
+        cluster_name,
+        predict_cluster,
+        predict_labels,
+    )
     from services.prediction_service import (  # type: ignore[no-redef]
         get_prediction_history as fetch_prediction_history,
     )
-    from services.prediction_service import log_prediction  # type: ignore[no-redef]
+    from services.prediction_service import (  # type: ignore[no-redef]
+        log_prediction,
+        log_predictions,
+    )
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/clusters", tags=["clusters"])
@@ -75,6 +90,13 @@ def _get_artifacts(request: Request) -> AppArtifacts:
 
 def _get_database(request: Request):
     return getattr(request.app.state, "database", None)
+
+
+def _recommendation(name: str) -> str:
+    return (
+        f"Gunakan profil {name} untuk menyusun strategi CRM, harga, dan logistik "
+        "yang sesuai dengan perilaku pelanggan pada klaster ini."
+    )
 
 
 @router.get("/summary")
@@ -98,6 +120,9 @@ def get_cluster_data(
         ge=0,
         description="Filter by cluster_label",
     ),
+    product_category: Optional[str] = Query(None, min_length=1, max_length=100),
+    carrier_type: Optional[str] = Query(None, min_length=1, max_length=100),
+    location_type: Optional[str] = Query(None, min_length=1, max_length=100),
 ) -> ClusterDataResponse:
     artifacts = _get_artifacts(request)
     try:
@@ -107,6 +132,9 @@ def get_cluster_data(
             page=page,
             limit=limit,
             cluster_label=cluster_label,
+            product_category=product_category,
+            carrier_type=carrier_type,
+            location_type=location_type,
         )
     except UnknownClusterLabel as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -142,6 +170,89 @@ def predict_customer(
     )
 
     return ClusterPredictionResponse(cluster_label=label, cluster_name=name)
+
+
+@router.post("/predict/batch", response_model=BatchPredictResponse)
+async def predict_customer_batch(
+    request: Request,
+    file: UploadFile = File(...),
+    user: AuthUser = Depends(get_current_user),
+) -> BatchPredictResponse:
+    artifacts = _get_artifacts(request)
+    if not (file.filename or "").lower().endswith(".csv"):
+        raise HTTPException(status_code=400, detail="Only .csv files are supported")
+
+    try:
+        content = await file.read()
+        if not content:
+            raise ValueError("CSV file is empty")
+        try:
+            header = next(csv.reader(io.StringIO(content.decode("utf-8-sig"))))
+        except (UnicodeDecodeError, csv.Error, StopIteration) as exc:
+            raise ValueError(f"Invalid CSV header: {exc}") from exc
+        if len(header) != len(set(header)):
+            raise ValueError("CSV contains duplicate column names")
+        frame = pd.read_csv(io.BytesIO(content), encoding="utf-8-sig")
+    except (UnicodeDecodeError, pd.errors.ParserError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"Unable to read CSV: {exc}") from exc
+    finally:
+        await file.close()
+
+    required = artifacts.features["num"] + artifacts.features["cat"]
+    missing = [column for column in required if column not in frame.columns]
+    if missing:
+        raise HTTPException(
+            status_code=400,
+            detail=f"CSV missing required feature columns: {', '.join(missing)}",
+        )
+    if frame.empty:
+        raise HTTPException(status_code=400, detail="CSV must contain at least one data row")
+
+    try:
+        frame = frame.replace({np.nan: None})
+        labels = predict_labels(artifacts, frame[required])
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid CSV values: {exc}") from exc
+    except Exception as exc:  # pragma: no cover - unexpected model failure
+        logger.exception("Batch prediction failed")
+        raise HTTPException(status_code=500, detail="Batch prediction failed") from exc
+
+    if np.any((labels < 0) | (labels > 4)):
+        logger.error("Batch prediction returned labels outside the expected 0-4 range")
+        raise HTTPException(status_code=500, detail="Model returned an unsupported cluster label")
+
+    distribution = {f"C{label}": int((labels == label).sum()) for label in range(5)}
+    results = [
+        BatchPrediction(
+            row=index,
+            cluster_id=int(label),
+            cluster_name=cluster_name(artifacts, int(label)),
+            persona_name=cluster_name(artifacts, int(label)),
+            recommendation=_recommendation(cluster_name(artifacts, int(label))),
+        )
+        for index, label in enumerate(labels, start=1)
+    ]
+    log_predictions(
+        _get_database(request),
+        predictions=[
+            {
+                "payload": frame.iloc[index][required].to_dict(),
+                "recommendation": result.recommendation,
+                "cluster_id": result.cluster_id,
+                "cluster_name": result.cluster_name,
+            }
+            for index, result in enumerate(results)
+        ],
+        user_id=user.id,
+    )
+    return BatchPredictResponse(
+        raw_rows=len(frame),
+        valid_rows=len(results),
+        invalid_rows=0,
+        invalid_reasons={},
+        cluster_distribution=distribution,
+        results=results,
+    )
 
 
 @router.get("/predictions", response_model=PredictionHistoryResponse)

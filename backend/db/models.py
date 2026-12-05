@@ -1,4 +1,4 @@
-"""SQLAlchemy models for the optional PostgreSQL/Supabase data path."""
+﻿"""SQLAlchemy models for the optional PostgreSQL/Supabase data path."""
 
 from __future__ import annotations
 

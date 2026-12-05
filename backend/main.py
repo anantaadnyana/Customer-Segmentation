@@ -1,4 +1,4 @@
-"""FastAPI application for the customer segmentation dashboard."""
+﻿"""FastAPI application for the customer segmentation dashboard."""
 
 from __future__ import annotations
 

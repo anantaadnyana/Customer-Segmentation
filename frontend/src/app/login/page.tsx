@@ -22,6 +22,7 @@ export default function LoginPage() {
   const { configured, loading, user, signIn, signUp } = useAuth();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
+  const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,11 +37,11 @@ export default function LoginPage() {
     try {
       if (mode === "login") {
         await signIn(email.trim(), password);
-        router.replace("/simulator");
+        router.replace("/");
         return;
       }
 
-      const result = await signUp(email.trim(), password);
+      const result = await signUp(email.trim(), password, displayName.trim());
       if (result.needsEmailConfirmation) {
         setMessage(
           "Akun dibuat. Cek email untuk konfirmasi, lalu kembali ke halaman ini untuk masuk.",
@@ -48,7 +49,7 @@ export default function LoginPage() {
         setMode("login");
         setPassword("");
       } else {
-        router.replace("/simulator");
+        router.replace("/");
       }
     } catch (cause) {
       setError(
@@ -78,7 +79,7 @@ export default function LoginPage() {
           <div className="mt-6 flex items-start gap-3 rounded-xl border border-indigo-100 bg-indigo-50/70 p-4 text-xs leading-5 text-indigo-800">
             <ShieldCheck size={18} className="mt-0.5 shrink-0" />
             <p>
-              JWT Supabase diverifikasi oleh FastAPI. Tidak ada password yang
+              Email/password dikelola oleh Supabase Auth. Password tidak
               disimpan di database aplikasi.
             </p>
           </div>
@@ -117,17 +118,36 @@ export default function LoginPage() {
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs leading-5 text-emerald-800">
               <p className="font-bold">Sudah masuk sebagai {user.email}</p>
               <p className="mt-1">
-                Lanjut ke simulator untuk menjalankan prediksi.
+                Lanjut ke dashboard untuk melihat overview dan menjalankan
+                prediksi.
               </p>
               <Link
-                href="/simulator"
+                href="/"
                 className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white transition hover:bg-emerald-800"
               >
-                Buka simulator
+                Buka dashboard
               </Link>
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4">
+              {mode === "register" && (
+                <label className="block">
+                  <span className="mb-1.5 block text-[11px] font-bold text-slate-600">
+                    Username / nama tampilan
+                  </span>
+                  <input
+                    type="text"
+                    autoComplete="nickname"
+                    value={displayName}
+                    onChange={(event) => setDisplayName(event.target.value)}
+                    required
+                    maxLength={80}
+                    disabled={!configured || submitting}
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-50"
+                    placeholder="Nama tampilan"
+                  />
+                </label>
+              )}
               <label className="block">
                 <span className="mb-1.5 block text-[11px] font-bold text-slate-600">
                   Email
@@ -202,7 +222,7 @@ export default function LoginPage() {
               </button>
 
               <p className="text-center text-[11px] text-slate-400">
-                {mode === "login" ? "Belum punya akun?" : "Sudah punya akun?"}{" "}
+                {mode === "login" ? "Email terdaftar belum?" : "Sudah punya akun?"}{" "}
                 <button
                   type="button"
                   onClick={() => {
@@ -212,7 +232,7 @@ export default function LoginPage() {
                   }}
                   className="font-bold text-indigo-600 hover:text-indigo-700"
                 >
-                  {mode === "login" ? "Daftar" : "Masuk"}
+                  {mode === "login" ? "Buat akun baru" : "Masuk"}
                 </button>
               </p>
             </form>

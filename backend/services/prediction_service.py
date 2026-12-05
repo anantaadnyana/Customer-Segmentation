@@ -56,6 +56,40 @@ def log_prediction(
         logger.exception("Failed to write prediction log")
 
 
+def log_predictions(
+    database: Database | None,
+    *,
+    predictions: list[dict[str, Any]],
+    user_id: uuid.UUID,
+) -> None:
+    """Best-effort bulk insert; each valid batch row is a history record."""
+    if database is None or not database.is_configured or not predictions:
+        return
+
+    if not database.is_available:
+        logger.warning(
+            "Skipping batch prediction logs because PostgreSQL is unavailable: %s",
+            database.last_error,
+        )
+        return
+
+    try:
+        with database.session() as session:
+            for prediction in predictions:
+                insert_prediction(
+                    session,
+                    payload={
+                        **prediction["payload"],
+                        "recommendation": prediction.get("recommendation"),
+                    },
+                    cluster_id=prediction["cluster_id"],
+                    cluster_name=prediction["cluster_name"],
+                    user_id=user_id,
+                )
+    except Exception:  # pragma: no cover - depends on external DB
+        logger.exception("Failed to write batch prediction logs")
+
+
 def get_prediction_history(
     database: Database | None,
     *,

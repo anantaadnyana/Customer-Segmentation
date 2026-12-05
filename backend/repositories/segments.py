@@ -40,11 +40,20 @@ def fetch_segments_page(
     page: int,
     limit: int,
     cluster_label: int | None,
+    product_category: str | None = None,
+    carrier_type: str | None = None,
+    location_type: str | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
-    """Return one page of segments plus the filtered total."""
+    """Return one page of filtered segments plus the total count."""
     filters = []
     if cluster_label is not None:
         filters.append(ClusteredSegment.cluster_label == cluster_label)
+    if product_category is not None:
+        filters.append(ClusteredSegment.product_category == product_category)
+    if carrier_type is not None:
+        filters.append(ClusteredSegment.carrier_type == carrier_type)
+    if location_type is not None:
+        filters.append(ClusteredSegment.location_type == location_type)
 
     count_stmt = select(func.count()).select_from(ClusteredSegment)
     if filters:

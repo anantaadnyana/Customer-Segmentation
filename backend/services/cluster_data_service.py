@@ -76,16 +76,24 @@ def _build_response(
     )
 
 
+def _apply_filters(frame: pd.DataFrame, filters: dict[str, Any]) -> pd.DataFrame:
+    for column, value in filters.items():
+        if value is not None:
+            if column not in frame.columns:
+                return frame.iloc[0:0]
+            frame = frame[frame[column].astype(str) == str(value)]
+    return frame
+
+
 def _csv_page(
     artifacts: AppArtifacts,
     *,
     page: int,
     limit: int,
-    cluster_label: int | None,
+    filters: dict[str, Any],
 ) -> ClusterDataResponse:
-    frame = artifacts.dataframe
-    if cluster_label is not None:
-        frame = frame[frame["cluster_label"] == cluster_label]
+    frame = _apply_filters(artifacts.dataframe, filters)
+    cluster_label = filters.get("cluster_label")
 
     total = int(len(frame))
     start = (page - 1) * limit
@@ -108,8 +116,17 @@ def fetch_cluster_data_page(
     page: int,
     limit: int,
     cluster_label: int | None,
+    product_category: str | None = None,
+    carrier_type: str | None = None,
+    location_type: str | None = None,
 ) -> ClusterDataResponse:
-    """Use PostgreSQL when configured; otherwise keep the CSV behavior intact."""
+    """Use PostgreSQL when configured; otherwise keep the local data behavior."""
+    filters = {
+        "cluster_label": cluster_label,
+        "product_category": product_category,
+        "carrier_type": carrier_type,
+        "location_type": location_type,
+    }
     available = _available_labels(artifacts)
     if cluster_label is not None and cluster_label not in available:
         raise UnknownClusterLabel(
@@ -122,7 +139,7 @@ def fetch_cluster_data_page(
             artifacts,
             page=page,
             limit=limit,
-            cluster_label=cluster_label,
+            filters=filters,
         )
 
     if not database.is_available:
@@ -137,6 +154,9 @@ def fetch_cluster_data_page(
                 page=page,
                 limit=limit,
                 cluster_label=cluster_label,
+                product_category=product_category,
+                carrier_type=carrier_type,
+                location_type=location_type,
             )
     except DatabaseUnavailable:
         raise

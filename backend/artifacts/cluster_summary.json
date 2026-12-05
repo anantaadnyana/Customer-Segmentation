@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T14:06:57.187188+00:00",
+  "generated_at": "2026-12-04T12:51:28.426127+00:00",
   "artifacts": {
     "model": "backend/artifacts/clustering_model.pkl",
     "clustered_csv": "backend/artifacts/ecommerce_logistics_clustered.csv",
@@ -180,6 +180,166 @@
       }
     }
   },
+  "kpis": {
+    "overall": {
+      "sample_size": 24550,
+      "kpi_01_gmv": {
+        "total": 13137096.93,
+        "aov": 535.1159645621182
+      },
+      "kpi_02_mov": {
+        "median": 254.62,
+        "q1": 109.35499999999999,
+        "q3": 587.585
+      },
+      "kpi_03_discount_rate": {
+        "mean": 5.464663951120163,
+        "median": 5.0
+      },
+      "kpi_04_otdr": 60.15478615071284,
+      "kpi_05_avg_delay": {
+        "mean": 1.204651731160896,
+        "median": 0.9
+      },
+      "kpi_06_return_rate": 14.672097759674136,
+      "kpi_07_fraud_rate": {
+        "fraud_rate": 3.071283095723014,
+        "payment_failure_rate": 5.3319755600814664
+      }
+    },
+    "by_cluster": {
+      "C0": {
+        "sample_size": 7399,
+        "kpi_01_gmv": {
+          "total": 1553498.98,
+          "aov": 209.9606676577916
+        },
+        "kpi_02_mov": {
+          "median": 158.59,
+          "q1": 82.99000000000001,
+          "q3": 293.925
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.511825922421949,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 81.03797810514935,
+        "kpi_05_avg_delay": {
+          "mean": 0.33455872415191246,
+          "median": 0.3
+        },
+        "kpi_06_return_rate": 17.394242465198,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 0.16218407892958508,
+          "payment_failure_rate": 5.027706446817137
+        }
+      },
+      "C1": {
+        "sample_size": 4200,
+        "kpi_01_gmv": {
+          "total": 2148458.1799999997,
+          "aov": 511.5376619047618
+        },
+        "kpi_02_mov": {
+          "median": 426.265,
+          "q1": 238.8325,
+          "q3": 729.495
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.527452380952381,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 72.88095238095238,
+        "kpi_05_avg_delay": {
+          "mean": 0.5809761904761904,
+          "median": 0.5
+        },
+        "kpi_06_return_rate": 7.9523809523809526,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 0.5476190476190477,
+          "payment_failure_rate": 5.476190476190476
+        }
+      },
+      "C2": {
+        "sample_size": 4363,
+        "kpi_01_gmv": {
+          "total": 664994.6,
+          "aov": 152.4168232867293
+        },
+        "kpi_02_mov": {
+          "median": 123.74,
+          "q1": 61.385000000000005,
+          "q3": 220.02499999999998
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.672473068989228,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 68.0724272289709,
+        "kpi_05_avg_delay": {
+          "mean": 0.7762090304836122,
+          "median": 0.7
+        },
+        "kpi_06_return_rate": 8.342883337153335,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 0.16044006417602566,
+          "payment_failure_rate": 5.432042172816869
+        }
+      },
+      "C3": {
+        "sample_size": 4374,
+        "kpi_01_gmv": {
+          "total": 1675298.14,
+          "aov": 383.0128349336991
+        },
+        "kpi_02_mov": {
+          "median": 215.96499999999997,
+          "q1": 96.4075,
+          "q3": 432.825
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.030727023319616,
+          "median": 0.0
+        },
+        "kpi_04_otdr": 0.7315957933241883,
+        "kpi_05_avg_delay": {
+          "mean": 3.9958619112940106,
+          "median": 3.8
+        },
+        "kpi_06_return_rate": 28.303612254229538,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 1.2802926383173296,
+          "payment_failure_rate": 5.3955189757658895
+        }
+      },
+      "C4": {
+        "sample_size": 4214,
+        "kpi_01_gmv": {
+          "total": 7094847.029999999,
+          "aov": 1683.6371689606074
+        },
+        "kpi_02_mov": {
+          "median": 1503.54,
+          "q1": 915.315,
+          "q3": 2270.0875
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.55453251067869,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 64.28571428571429,
+        "kpi_05_avg_delay": {
+          "mean": 0.9003796867584243,
+          "median": 0.8
+        },
+        "kpi_06_return_rate": 8.993830090175607,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 15.567157095396297,
+          "payment_failure_rate": 5.552918841955387
+        }
+      }
+    }
+  },
   "feature_schema": {
     "features": {
       "num": [
@@ -352,6 +512,32 @@
           "Home": 0.007898470814761582,
           "Toys": 1.6680390463099406
         }
+      },
+      "kpis": {
+        "sample_size": 7399,
+        "kpi_01_gmv": {
+          "total": 1553498.98,
+          "aov": 209.9606676577916
+        },
+        "kpi_02_mov": {
+          "median": 158.59,
+          "q1": 82.99000000000001,
+          "q3": 293.925
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.511825922421949,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 81.03797810514935,
+        "kpi_05_avg_delay": {
+          "mean": 0.33455872415191246,
+          "median": 0.3
+        },
+        "kpi_06_return_rate": 17.394242465198,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 0.16218407892958508,
+          "payment_failure_rate": 5.027706446817137
+        }
       }
     },
     {
@@ -449,6 +635,32 @@
           "Groceries": 0.0031932467059481535,
           "Home": 4.618445414269656,
           "Toys": 0.0
+        }
+      },
+      "kpis": {
+        "sample_size": 4200,
+        "kpi_01_gmv": {
+          "total": 2148458.1799999997,
+          "aov": 511.5376619047618
+        },
+        "kpi_02_mov": {
+          "median": 426.265,
+          "q1": 238.8325,
+          "q3": 729.495
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.527452380952381,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 72.88095238095238,
+        "kpi_05_avg_delay": {
+          "mean": 0.5809761904761904,
+          "median": 0.5
+        },
+        "kpi_06_return_rate": 7.9523809523809526,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 0.5476190476190477,
+          "payment_failure_rate": 5.476190476190476
         }
       }
     },
@@ -550,6 +762,32 @@
           "Home": 0.11162194506536205,
           "Toys": 1.5162203669671888
         }
+      },
+      "kpis": {
+        "sample_size": 4363,
+        "kpi_01_gmv": {
+          "total": 664994.6,
+          "aov": 152.4168232867293
+        },
+        "kpi_02_mov": {
+          "median": 123.74,
+          "q1": 61.385000000000005,
+          "q3": 220.02499999999998
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.672473068989228,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 68.0724272289709,
+        "kpi_05_avg_delay": {
+          "mean": 0.7762090304836122,
+          "median": 0.7
+        },
+        "kpi_06_return_rate": 8.342883337153335,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 0.16044006417602566,
+          "payment_failure_rate": 5.432042172816869
+        }
       }
     },
     {
@@ -650,6 +888,32 @@
           "Home": 0.8628945436628609,
           "Toys": 1.2404795098666614
         }
+      },
+      "kpis": {
+        "sample_size": 4374,
+        "kpi_01_gmv": {
+          "total": 1675298.14,
+          "aov": 383.0128349336991
+        },
+        "kpi_02_mov": {
+          "median": 215.96499999999997,
+          "q1": 96.4075,
+          "q3": 432.825
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.030727023319616,
+          "median": 0.0
+        },
+        "kpi_04_otdr": 0.7315957933241883,
+        "kpi_05_avg_delay": {
+          "mean": 3.9958619112940106,
+          "median": 3.8
+        },
+        "kpi_06_return_rate": 28.303612254229538,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 1.2802926383173296,
+          "payment_failure_rate": 5.3955189757658895
+        }
       }
     },
     {
@@ -748,6 +1012,32 @@
           "Groceries": 0.0,
           "Home": 0.19762249506585158,
           "Toys": 0.03964220672001124
+        }
+      },
+      "kpis": {
+        "sample_size": 4214,
+        "kpi_01_gmv": {
+          "total": 7094847.029999999,
+          "aov": 1683.6371689606074
+        },
+        "kpi_02_mov": {
+          "median": 1503.54,
+          "q1": 915.315,
+          "q3": 2270.0875
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.55453251067869,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 64.28571428571429,
+        "kpi_05_avg_delay": {
+          "mean": 0.9003796867584243,
+          "median": 0.8
+        },
+        "kpi_06_return_rate": 8.993830090175607,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 15.567157095396297,
+          "payment_failure_rate": 5.552918841955387
         }
       }
     }

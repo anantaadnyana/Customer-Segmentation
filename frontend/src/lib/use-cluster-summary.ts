@@ -16,7 +16,6 @@ export function useClusterSummary(): ClusterSummaryState {
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
-
   const reload = useCallback(() => {
     setLoading(true);
     setError(null);

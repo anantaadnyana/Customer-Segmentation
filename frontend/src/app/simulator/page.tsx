@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import {
   CheckCircle2,
+  Download,
   History,
   LoaderCircle,
   LogIn,
@@ -14,7 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
-import { predictCluster } from "@/lib/api";
+import { predictCluster, predictClusterBatch } from "@/lib/api";
 import {
   Badge,
   EmptyState,
@@ -34,6 +36,7 @@ import {
 import { useClusterSummary } from "@/lib/use-cluster-summary";
 import { usePredictionHistory } from "@/lib/use-prediction-history";
 import type {
+  BatchPredictResponse,
   ClusterPredictionResponse,
   ClusterProfile,
   CustomerOrderInput,
@@ -73,17 +76,17 @@ interface NumericField {
 }
 
 const NUMERIC_FIELDS: NumericField[] = [
-  { key: "item_price_usd", label: "Harga item (USD)", step: "0.01", min: 0 },
+  { key: "item_price_usd", label: "Harga item (USD)", step: "any", min: 0 },
   {
     key: "quantity",
     label: "Jumlah item",
-    step: "0.01",
+    step: "any",
     min: 0,
   },
   {
     key: "total_order_value_usd",
     label: "Nilai pesanan (USD)",
-    step: "0.01",
+    step: "any",
     min: 0,
   },
   {
@@ -105,7 +108,7 @@ const NUMERIC_FIELDS: NumericField[] = [
   {
     key: "customer_review_score",
     label: "Skor ulasan",
-    step: "0.1",
+    step: "any",
     min: 0,
     max: 5,
     hint: "0–5",
@@ -113,30 +116,30 @@ const NUMERIC_FIELDS: NumericField[] = [
   {
     key: "actual_delivery_days",
     label: "Durasi pengiriman (hari)",
-    step: "0.1",
+    step: "any",
     min: 0,
   },
   {
     key: "delivery_delay_days",
     label: "Keterlambatan (hari)",
-    step: "0.1",
+    step: "any",
   },
   {
     key: "shipping_distance_km",
     label: "Jarak pengiriman (km)",
-    step: "0.1",
+    step: "any",
     min: 0,
   },
   {
     key: "package_weight_kg",
     label: "Berat paket (kg)",
-    step: "0.01",
+    step: "any",
     min: 0,
   },
   {
     key: "account_age_months",
     label: "Usia akun (bulan)",
-    step: "0.1",
+    step: "any",
     min: 0,
   },
 ];
@@ -144,27 +147,44 @@ const NUMERIC_FIELDS: NumericField[] = [
 const CATEGORICAL_FIELDS: {
   key: CategoricalKey;
   label: string;
-  options: string[];
+  options: { value: string; label: string }[];
 }[] = [
   {
     key: "payment_status",
     label: "Status pembayaran",
-    options: ["Success", "Failed"],
+    options: [
+      { value: "Success", label: "Berhasil" },
+      { value: "Failed", label: "Gagal" },
+    ],
   },
   {
     key: "carrier_type",
     label: "Tipe kurir",
-    options: ["Internal_Fleet", "Third_Party_Ground", "Third_Party_Air"],
+    options: [
+      { value: "Internal_Fleet", label: "Kurir internal" },
+      { value: "Third_Party_Ground", label: "Kurir pihak ketiga (darat)" },
+      { value: "Third_Party_Air", label: "Kurir pihak ketiga (udara)" },
+    ],
   },
   {
     key: "location_type",
     label: "Tipe lokasi",
-    options: ["Urban", "Suburban", "Rural"],
+    options: [
+      { value: "Urban", label: "Perkotaan" },
+      { value: "Suburban", label: "Pinggiran kota" },
+      { value: "Rural", label: "Pedesaan" },
+    ],
   },
   {
     key: "product_category",
     label: "Kategori produk",
-    options: ["Clothing", "Home", "Electronics", "Toys", "Groceries"],
+    options: [
+      { value: "Clothing", label: "Pakaian" },
+      { value: "Home", label: "Perlengkapan rumah" },
+      { value: "Electronics", label: "Elektronik" },
+      { value: "Toys", label: "Mainan" },
+      { value: "Groceries", label: "Bahan kebutuhan sehari-hari" },
+    ],
   },
 ];
 
@@ -207,9 +227,9 @@ function formFromProfile(profile: ClusterProfile): FormValues {
   const categorical = {} as Record<CategoricalKey, string>;
   for (const field of CATEGORICAL_FIELDS) {
     const top = profile.categorical_top[field.key]?.value;
-    categorical[field.key] = field.options.includes(top ?? "")
+    categorical[field.key] = field.options.some((option) => option.value === top)
       ? (top as string)
-      : field.options[0];
+      : field.options[0].value;
   }
 
   return { numeric, categorical };
@@ -222,7 +242,8 @@ function buildPayload(form: FormValues): {
   const numeric = {} as Record<NumericKey, number>;
 
   for (const field of NUMERIC_FIELDS) {
-    const value = Number(form.numeric[field.key]);
+    const rawValue = form.numeric[field.key].trim();
+    const value = rawValue === "" ? Number.NaN : Number(rawValue);
 
     if (!Number.isFinite(value)) {
       return {
@@ -260,6 +281,168 @@ function buildPayload(form: FormValues): {
   };
 }
 
+const FEATURE_COLUMNS = [
+  "item_price_usd",
+  "quantity",
+  "total_order_value_usd",
+  "return_rate",
+  "fraud_rate",
+  "customer_review_score",
+  "actual_delivery_days",
+  "delivery_delay_days",
+  "shipping_distance_km",
+  "package_weight_kg",
+  "account_age_months",
+  "payment_status",
+  "carrier_type",
+  "location_type",
+  "product_category",
+] as const;
+
+const SAMPLE_ROWS = [
+  [120, 2, 240, 0.08, 0.02, 4.3, 4, 0.5, 300, 4, 18, "Success", "Internal_Fleet", "Urban", "Clothing"],
+  [35, 1, 35, 0.02, 0.01, 4.8, 2, 0, 40, 0.8, 36, "Success", "Third_Party_Ground", "Suburban", "Groceries"],
+  [850, 1, 850, 0.05, 0.03, 4.6, 3, 0, 120, 2.5, 24, "Success", "Third_Party_Air", "Urban", "Electronics"],
+  [65, 3, 195, 0.12, 0.04, 3.9, 7, 2, 650, 6, 8, "Failed", "Third_Party_Ground", "Rural", "Home"],
+  [22, 4, 88, 0.03, 0, 4.1, 5, 0.5, 180, 3, 12, "Success", "Internal_Fleet", "Suburban", "Toys"],
+] as const;
+
+function csvEscape(value: unknown): string {
+  const text = String(value ?? "");
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+function parseCsvLine(line: string): string[] {
+  const fields: string[] = [];
+  let field = "";
+  let quoted = false;
+
+  for (let index = 0; index < line.length; index += 1) {
+    const character = line[index];
+    if (character === '"') {
+      if (quoted && line[index + 1] === '"') {
+        field += '"';
+        index += 1;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (character === "," && !quoted) {
+      fields.push(field);
+      field = "";
+    } else {
+      field += character;
+    }
+  }
+  fields.push(field);
+  return fields;
+}
+
+function downloadCsv(filename: string, rows: readonly (readonly unknown[])[]) {
+  const csv = rows.map((row) => row.map(csvEscape).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function BatchDistribution({
+  batchResult,
+  profiles,
+}: {
+  batchResult: BatchPredictResponse;
+  profiles: ClusterProfile[];
+}) {
+  const [selectedCluster, setSelectedCluster] = useState<number | null>(null);
+  const distribution = Array.from({ length: 5 }, (_, cluster) => ({
+    cluster,
+    count: batchResult.cluster_distribution[`C${cluster}`] ?? 0,
+    name:
+      profiles.find((profile) => profile.cluster_label === cluster)?.cluster_name ??
+      `Cluster ${cluster}`,
+  })).filter((item) => item.count > 0);
+  const visibleResults = batchResult.results.filter(
+    (result) => selectedCluster === null || result.cluster_id === selectedCluster,
+  );
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 md:grid-cols-[minmax(220px,280px)_1fr] md:items-center">
+        <div className="h-56 min-w-0" aria-label="Diagram distribusi hasil batch per cluster">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={distribution}
+                dataKey="count"
+                nameKey="name"
+                innerRadius={55}
+                outerRadius={86}
+                paddingAngle={3}
+                onClick={(_, index) => setSelectedCluster(distribution[index]?.cluster ?? null)}
+                style={{ cursor: "pointer" }}
+              >
+                {distribution.map((item) => (
+                  <Cell key={item.cluster} fill={clusterColor(item.cluster)} />
+                ))}
+              </Pie>
+              <Tooltip formatter={(value) => [`${value} baris`, "Jumlah"]} />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="space-y-2">
+          {distribution.map((item) => {
+            const percentage = batchResult.valid_rows
+              ? (item.count / batchResult.valid_rows) * 100
+              : 0;
+            const selected = selectedCluster === item.cluster;
+            return (
+              <button
+                key={item.cluster}
+                type="button"
+                onClick={() => setSelectedCluster(selected ? null : item.cluster)}
+                aria-pressed={selected}
+                className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition ${selected ? "border-indigo-300 bg-indigo-50" : "border-slate-100 bg-white hover:bg-slate-50"}`}
+              >
+                <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-700">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: clusterColor(item.cluster) }} />
+                  <span className="truncate">{item.name}</span>
+                </span>
+                <span className="shrink-0 text-right text-xs text-slate-500">
+                  {item.count} baris · {formatPercent(percentage)}
+                </span>
+              </button>
+            );
+          })}
+          {distribution.length === 0 && (
+            <p className="text-xs text-slate-500">Tidak ada hasil valid untuk ditampilkan.</p>
+          )}
+        </div>
+      </div>
+
+      <div>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-slate-900">
+            Detail hasil {selectedCluster === null ? "semua cluster" : `· ${distribution.find((item) => item.cluster === selectedCluster)?.name ?? `Cluster ${selectedCluster}`}`}
+          </h2>
+          {selectedCluster !== null && (
+            <button type="button" onClick={() => setSelectedCluster(null)} className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700">
+              Hapus filter
+            </button>
+          )}
+        </div>
+        <div className="overflow-x-auto rounded-xl border border-slate-100">
+          <table className="min-w-full text-left text-xs">
+            <thead><tr className="border-b border-slate-100 bg-slate-50 text-[10px] font-bold uppercase tracking-wide text-slate-400"><th className="px-3 py-2.5">Baris</th><th className="px-3 py-2.5">Cluster</th><th className="px-3 py-2.5">Rekomendasi bisnis</th></tr></thead>
+            <tbody>{visibleResults.map((result) => <tr key={result.row} className="border-b border-slate-50 last:border-0"><td className="px-3 py-3 text-slate-500">{result.row}</td><td className="whitespace-nowrap px-3 py-3"><span className="inline-flex items-center gap-2 font-semibold text-slate-700"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: clusterColor(result.cluster_id) }} />{result.cluster_name}</span></td><td className="px-3 py-3 leading-5 text-slate-600">{result.recommendation}</td></tr>)}</tbody>
+          </table>
+        </div>
+        {visibleResults.length === 0 && <p className="py-5 text-center text-xs text-slate-500">Tidak ada hasil untuk cluster ini.</p>}
+      </div>
+    </div>
+  );
+}
+
 function profileKeyMetrics(): string[] {
   return [
     "total_order_value_usd",
@@ -272,13 +455,26 @@ function profileKeyMetrics(): string[] {
 export default function SimulatorPage() {
   const auth = useAuth();
   const summary = useClusterSummary();
-  const history = usePredictionHistory(20, auth.user?.id ?? null);
+  const history = usePredictionHistory(100, auth.user?.id ?? null);
   const [form, setForm] = useState<FormValues>(createDefaultForm);
   const [prediction, setPrediction] = useState<ClusterPredictionResponse | null>(
     null,
   );
+  const [mode, setMode] = useState<"manual" | "batch">("manual");
+  const [batchFile, setBatchFile] = useState<File | null>(null);
+  const [batchResult, setBatchResult] = useState<BatchPredictResponse | null>(null);
+  const [batchLoading, setBatchLoading] = useState(false);
+  const [batchError, setBatchError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [historyCluster, setHistoryCluster] = useState("all");
+  const [historyCategory, setHistoryCategory] = useState("all");
+  const [historyLocation, setHistoryLocation] = useState("all");
+  const [historyMinOrder, setHistoryMinOrder] = useState("");
+  const [historyMaxOrder, setHistoryMaxOrder] = useState("");
+  const [historySort, setHistorySort] = useState<"newest" | "oldest" | "order-desc" | "order-asc">("newest");
+  const [historyPage, setHistoryPage] = useState(1);
+  const historyPageSize = 10;
 
   const profiles = useMemo(
     () =>
@@ -297,6 +493,26 @@ export default function SimulatorPage() {
         : null,
     [prediction, profiles],
   );
+
+  const filteredHistory = useMemo(() => {
+    const items = history.data?.items ?? [];
+    const minOrder = historyMinOrder.trim() === "" ? null : Number(historyMinOrder);
+    const maxOrder = historyMaxOrder.trim() === "" ? null : Number(historyMaxOrder);
+    return items
+      .filter((item) => historyCluster === "all" || item.cluster_id === Number(historyCluster))
+      .filter((item) => historyCategory === "all" || item.input.product_category === historyCategory)
+      .filter((item) => historyLocation === "all" || item.input.location_type === historyLocation)
+      .filter((item) => minOrder === null || item.input.total_order_value_usd >= minOrder)
+      .filter((item) => maxOrder === null || item.input.total_order_value_usd <= maxOrder)
+      .sort((a, b) => {
+        if (historySort === "oldest") return a.created_at.localeCompare(b.created_at) || a.id - b.id;
+        if (historySort === "order-desc") return b.input.total_order_value_usd - a.input.total_order_value_usd || b.id - a.id;
+        if (historySort === "order-asc") return a.input.total_order_value_usd - b.input.total_order_value_usd || a.id - b.id;
+        return b.created_at.localeCompare(a.created_at) || b.id - a.id;
+      });
+  }, [history.data, historyCategory, historyCluster, historyLocation, historyMaxOrder, historyMinOrder, historySort]);
+  const historyPageCount = Math.max(1, Math.ceil(filteredHistory.length / historyPageSize));
+  const pagedHistory = filteredHistory.slice((historyPage - 1) * historyPageSize, historyPage * historyPageSize);
 
   function updateNumeric(key: NumericKey, value: string) {
     setForm((current) => ({
@@ -322,6 +538,66 @@ export default function SimulatorPage() {
     setForm(createDefaultForm());
     setPrediction(null);
     setError(null);
+  }
+
+  async function submitBatch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBatchError(null);
+    setBatchResult(null);
+
+    if (!auth.configured) {
+      setBatchError("Supabase Auth belum dikonfigurasi. Prediction endpoint membutuhkan JWT.");
+      return;
+    }
+    if (!auth.user) {
+      setBatchError("Silakan masuk terlebih dahulu untuk menjalankan prediksi.");
+      return;
+    }
+    if (!batchFile) {
+      setBatchError("Pilih file CSV terlebih dahulu.");
+      return;
+    }
+    if (!batchFile.name.toLowerCase().endsWith(".csv")) {
+      setBatchError("File harus berformat .csv.");
+      return;
+    }
+
+    setBatchLoading(true);
+    try {
+      setBatchResult(await predictClusterBatch(batchFile));
+      history.reload();
+    } catch (cause) {
+      setBatchError(cause instanceof Error ? cause.message : "Prediksi batch gagal diproses oleh backend.");
+    } finally {
+      setBatchLoading(false);
+    }
+  }
+
+  function downloadTemplate() {
+    downloadCsv("template-batch-inference.csv", [FEATURE_COLUMNS, ...SAMPLE_ROWS]);
+  }
+
+  function downloadBatchResults() {
+    if (!batchResult || !batchFile) return;
+    const source = batchFile;
+    void source.text().then((text) => {
+      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((line) => line.trim());
+      const headers = parseCsvLine(lines[0]);
+      const outputRows = [
+        [...headers, "predicted_cluster", "persona", "recommendation"],
+      ];
+      lines.slice(1).forEach((line, index) => {
+        const result = batchResult.results[index];
+        if (!result) return;
+        outputRows.push([
+          ...parseCsvLine(line),
+          result.cluster_name,
+          result.persona_name,
+          result.recommendation,
+        ]);
+      });
+      downloadCsv("hasil-prediksi-batch.csv", outputRows);
+    });
   }
 
   async function submitOrder(event: FormEvent<HTMLFormElement>) {
@@ -418,6 +694,16 @@ export default function SimulatorPage() {
             </div>
           )}
 
+          <div className="mb-5 flex rounded-xl border border-slate-200 bg-slate-100 p-1" role="tablist" aria-label="Mode input prediksi">
+            <button type="button" role="tab" aria-selected={mode === "manual"} onClick={() => setMode("manual")} className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold transition ${mode === "manual" ? "bg-white text-indigo-700 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
+              Input Manual (1 Data)
+            </button>
+            <button type="button" role="tab" aria-selected={mode === "batch"} onClick={() => setMode("batch")} className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold transition ${mode === "batch" ? "bg-white text-indigo-700 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
+              Upload File CSV (Batch)
+            </button>
+          </div>
+
+          {mode === "manual" && <>
           <div className="mb-5 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -508,11 +794,11 @@ export default function SimulatorPage() {
                     }
                     className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
                   >
-                    {field.options.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
+                     {field.options.map((option) => (
+                       <option key={option.value} value={option.value}>
+                         {option.label}
+                       </option>
+                     ))}
                   </select>
                 </label>
               ))}
@@ -558,6 +844,54 @@ export default function SimulatorPage() {
               </button>
             </div>
           </form>
+          </>}
+
+          {mode === "batch" && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4">
+                <div>
+                  <p className="text-xs font-bold text-slate-800">Format file CSV</p>
+                  <p className="mt-1 text-[11px] leading-5 text-slate-500">Wajib memuat 15 kolom fitur. Setiap baris harus berisi angka dan kategori yang valid.</p>
+                </div>
+                <button type="button" onClick={downloadTemplate} className="inline-flex h-9 items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 text-xs font-bold text-indigo-700 transition hover:bg-indigo-50">
+                  <Download size={14} /> Download Template CSV
+                </button>
+              </div>
+
+              <form onSubmit={submitBatch} className="space-y-4">
+                <label className="block">
+                  <span className="mb-1.5 block text-[11px] font-bold text-slate-600">Pilih file .csv</span>
+                  <input type="file" accept=".csv,text/csv" onChange={(event) => { setBatchFile(event.target.files?.[0] ?? null); setBatchResult(null); setBatchError(null); }} className="block w-full rounded-lg border border-slate-200 bg-white text-sm text-slate-600 file:mr-3 file:border-0 file:bg-slate-50 file:px-3 file:py-2.5 file:text-xs file:font-bold file:text-slate-700" />
+                  {batchFile && <span className="mt-1 block text-[11px] text-slate-400">{batchFile.name} · {(batchFile.size / 1024).toFixed(1)} KB</span>}
+                </label>
+                {batchError && <InlineError message={batchError} />}
+                <div className="flex justify-end border-t border-slate-100 pt-4">
+                  <button type="submit" disabled={batchLoading || auth.loading || !auth.configured || !auth.user || !batchFile} className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60">
+                    {batchLoading ? <LoaderCircle size={15} className="animate-spin" /> : <Play size={15} fill="currentColor" />}
+                    {batchLoading ? "Memproses batch…" : "Jalankan Prediksi Batch"}
+                  </button>
+                </div>
+              </form>
+
+              {batchResult && (
+                <div className="space-y-5 border-t border-slate-100 pt-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900">Ringkasan distribusi</h2>
+                      <p className="mt-1 text-[11px] text-slate-500">{batchResult.valid_rows} dari {batchResult.raw_rows} baris berhasil diprediksi.</p>
+                    </div>
+                    <button type="button" onClick={downloadBatchResults} className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50">
+                      <Download size={14} /> Download Hasil (.csv)
+                    </button>
+                  </div>
+                  <BatchDistribution
+                    batchResult={batchResult}
+                    profiles={profiles}
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </SectionCard>
 
         <aside className="h-fit space-y-5 xl:sticky xl:top-7">
@@ -587,7 +921,7 @@ export default function SimulatorPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-wide text-white/70">
-                        Cluster {prediction.cluster_label}
+                        Hasil prediksi
                       </p>
                       <p className="mt-1 text-base font-bold leading-6">
                         {prediction.cluster_name}
@@ -686,7 +1020,7 @@ export default function SimulatorPage() {
       <div className="mt-5">
         <SectionCard
           title="Riwayat prediksi"
-          description="20 prediksi terbaru dari endpoint GET /api/clusters/predictions."
+            description="Filter dan urutkan hingga 100 prediksi terbaru yang tersedia dari akun ini."
           action={
             <div className="flex items-center gap-2">
               <History size={16} className="text-slate-400" />
@@ -753,20 +1087,49 @@ export default function SimulatorPage() {
                   riwayat…
                 </div>
               ) : history.data && history.data.items.length > 0 ? (
-                <div className="overflow-x-auto">
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                    <label className="text-[11px] font-semibold text-slate-600">Cluster
+                      <select value={historyCluster} onChange={(event) => { setHistoryCluster(event.target.value); setHistoryPage(1); }} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs">
+                        <option value="all">Semua cluster</option>{profiles.map((profile) => <option key={profile.cluster_label} value={profile.cluster_label}>{profile.cluster_name}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-600">Kategori
+                      <select value={historyCategory} onChange={(event) => { setHistoryCategory(event.target.value); setHistoryPage(1); }} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs">
+                        <option value="all">Semua kategori</option>{CATEGORICAL_FIELDS.find((field) => field.key === "product_category")?.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-600">Lokasi
+                      <select value={historyLocation} onChange={(event) => { setHistoryLocation(event.target.value); setHistoryPage(1); }} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs">
+                        <option value="all">Semua lokasi</option>{CATEGORICAL_FIELDS.find((field) => field.key === "location_type")?.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-600">Order minimum (USD)
+                      <input type="number" min="0" value={historyMinOrder} onChange={(event) => { setHistoryMinOrder(event.target.value); setHistoryPage(1); }} placeholder="Tanpa batas" className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2 text-xs" />
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-600">Order maksimum (USD)
+                      <input type="number" min="0" value={historyMaxOrder} onChange={(event) => { setHistoryMaxOrder(event.target.value); setHistoryPage(1); }} placeholder="Tanpa batas" className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2 text-xs" />
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-600">Urutkan
+                      <select value={historySort} onChange={(event) => { setHistorySort(event.target.value as typeof historySort); setHistoryPage(1); }} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs">
+                        <option value="newest">Waktu: terbaru</option><option value="oldest">Waktu: terlama</option><option value="order-desc">Order: terbesar</option><option value="order-asc">Order: terkecil</option>
+                      </select>
+                    </label>
+                  </div>
+                  {history.data.total > history.data.items.length && <p className="text-[11px] text-amber-700">Filter dan urutan hanya mencakup 100 data terbaru. Terdapat {history.data.total - history.data.items.length} riwayat yang lebih lama dan belum dimuat.</p>}
+                  <div className="overflow-x-auto">
                   <table className="min-w-full text-left text-xs">
                     <thead>
                       <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                         <th className="px-2 py-2">Waktu</th>
                         <th className="px-2 py-2">Cluster</th>
-                        <th className="px-2 py-2">Persona</th>
                         <th className="px-2 py-2">Kategori</th>
                         <th className="px-2 py-2">Nilai order</th>
                         <th className="px-2 py-2">Lokasi</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {history.data.items.map((item) => (
+                      {pagedHistory.map((item) => (
                         <tr
                           key={item.id}
                           className="border-b border-slate-50 last:border-0"
@@ -782,11 +1145,8 @@ export default function SimulatorPage() {
                                   backgroundColor: clusterColor(item.cluster_id),
                                 }}
                               />
-                              C{item.cluster_id}
+                              {item.cluster_name}
                             </span>
-                          </td>
-                          <td className="min-w-[180px] px-2 py-3 font-medium text-slate-700">
-                            {item.cluster_name}
                           </td>
                           <td className="whitespace-nowrap px-2 py-3 text-slate-500">
                             {item.input.product_category}
@@ -801,11 +1161,19 @@ export default function SimulatorPage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                    <p className="text-[11px] text-slate-500">{filteredHistory.length} hasil · Halaman {Math.min(historyPage, historyPageCount)} dari {historyPageCount}</p>
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => setHistoryPage((page) => Math.max(1, page - 1))} disabled={historyPage <= 1} className="h-8 rounded-lg border border-slate-200 px-3 text-[11px] font-semibold disabled:opacity-40">Sebelumnya</button>
+                      <button type="button" onClick={() => setHistoryPage((page) => Math.min(historyPageCount, page + 1))} disabled={historyPage >= historyPageCount} className="h-8 rounded-lg border border-slate-200 px-3 text-[11px] font-semibold disabled:opacity-40">Berikutnya</button>
+                    </div>
+                  </div>
                 </div>
               ) : (
                 <EmptyState
-                  title="Belum ada riwayat"
-                  message="Jalankan prediksi pertama untuk mulai mencatat riwayat ke database."
+                  title={history.data?.items.length ? "Tidak ada hasil sesuai filter" : "Belum ada riwayat"}
+                  message={history.data?.items.length ? "Ubah atau reset filter untuk melihat riwayat lainnya." : "Jalankan prediksi pertama untuk mulai mencatat riwayat ke database."}
                   className="min-h-[120px]"
                 />
               )}

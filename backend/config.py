@@ -1,4 +1,4 @@
-"""Application configuration for the clustering dashboard API."""
+﻿"""Application configuration for the clustering dashboard API."""
 
 from __future__ import annotations
 

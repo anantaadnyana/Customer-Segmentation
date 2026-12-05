@@ -43,6 +43,7 @@ class PredictResponse(BaseModel):
 class BatchPrediction(BaseModel):
     row: int
     cluster_id: int
+    cluster_name: str
     persona_name: str
     recommendation: str
 
@@ -94,6 +95,7 @@ class PredictionLogItem(BaseModel):
     cluster_id: int
     cluster_name: str
     created_at: datetime
+    recommendation: Optional[str] = None
     input: Dict[str, Any]
 
 

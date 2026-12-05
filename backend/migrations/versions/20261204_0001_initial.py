@@ -1,4 +1,4 @@
-"""Initial SQLAlchemy schema for clustered segments and prediction logs.
+﻿"""Initial SQLAlchemy schema for clustered segments and prediction logs.
 
 Revision ID: 20261204_0001
 Revises:

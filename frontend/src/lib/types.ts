@@ -103,8 +103,21 @@ export interface ArtifactValidation {
   input_format?: string;
 }
 
+export interface KpiMetrics {
+  sample_size: number;
+  kpi_01_gmv: { total: number; aov: number };
+  kpi_02_mov: { median: number; q1: number; q3: number };
+  kpi_03_discount_rate: { mean: number; median: number };
+  kpi_04_otdr: number;
+  kpi_05_avg_delay: { mean: number; median: number };
+  kpi_06_return_rate: number;
+  kpi_07_fraud_rate: { fraud_rate: number; payment_failure_rate: number };
+}
+
 export interface ClusterSummary {
   generated_at: string;
+  kpis?: { overall: KpiMetrics; by_cluster: Record<string, KpiMetrics> };
+
   artifacts: Record<string, string>;
   model: ModelMetadata;
   cluster_names: Record<string, string>;
@@ -178,11 +191,29 @@ export interface ClusterPredictionResponse {
   cluster_name: string;
 }
 
+export interface BatchPredictionResult {
+  row: number;
+  cluster_id: number;
+  cluster_name: string;
+  persona_name: string;
+  recommendation: string;
+}
+
+export interface BatchPredictResponse {
+  raw_rows: number;
+  valid_rows: number;
+  invalid_rows: number;
+  invalid_reasons: Record<string, number>;
+  cluster_distribution: Record<string, number>;
+  results: BatchPredictionResult[];
+}
+
 export interface PredictionLogItem {
   id: number;
   cluster_id: number;
   cluster_name: string;
   created_at: string;
+  recommendation?: string;
   input: CustomerOrderInput;
 }
 

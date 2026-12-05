@@ -58,6 +58,7 @@ export function KpiCard({
   icon: Icon,
   tone = "bg-indigo-50 text-indigo-600",
   badge,
+  status,
 }: {
   label: string;
   value: string;
@@ -65,6 +66,7 @@ export function KpiCard({
   icon: LucideIcon;
   tone?: string;
   badge?: string;
+  status?: { label: string; tone: string };
 }) {
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,.03)]">
@@ -74,9 +76,16 @@ export function KpiCard({
         >
           <Icon size={19} strokeWidth={2.1} />
         </div>
-        <span className="rounded-full bg-slate-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-          {badge ?? "KPI"}
-        </span>
+        <div className="flex flex-col items-end gap-1">
+          <span className="rounded-full bg-slate-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+            {badge ?? "KPI"}
+          </span>
+          {status && (
+            <span className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold tracking-wide ${status.tone}`}>
+              {status.label}
+            </span>
+          )}
+        </div>
       </div>
       <p className="mt-5 text-xs font-semibold text-slate-500">{label}</p>
       <p className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
