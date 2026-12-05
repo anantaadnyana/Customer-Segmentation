@@ -1,0 +1,1077 @@
+{
+  "generated_at": "2026-12-04T12:51:28.426127+00:00",
+  "artifacts": {
+    "model": "backend/artifacts/clustering_model.pkl",
+    "clustered_csv": "backend/artifacts/ecommerce_logistics_clustered.csv",
+    "summary_json": "backend/artifacts/cluster_summary.json"
+  },
+  "model": {
+    "type": "ManualKPrototypes",
+    "family": "ManualKPrototypes",
+    "input_format": "kprototypes_mixed",
+    "k": 5,
+    "gamma": 2.0,
+    "init": "random",
+    "n_init": 5,
+    "max_iter": 100,
+    "random_state": 42,
+    "n_customers": 24550,
+    "n_features": 15,
+    "n_numeric_features": 11,
+    "n_categorical_features": 4,
+    "objective_name": "cost",
+    "objective": 136785.72181991965
+  },
+  "cluster_names": {
+    "0": "Budget Everyday Shoppers",
+    "1": "Bulk Home Essentials Buyers",
+    "2": "Frequent Grocery Shoppers",
+    "3": "At-Risk Rural Returns",
+    "4": "Premium Electronics Buyers"
+  },
+  "selection": {
+    "rule": "k >= 3, min cluster percentage >= 5.0%, maximize Gower silhouette on the fixed evaluation sample within ManualKPrototypes; fallback to the lowest objective if no Gower matrix is supplied. K-Prototypes is the intended final model because it preserves categorical structure natively; K-Means is only a benchmark.",
+    "model_scope": "ManualKPrototypes",
+    "selected_model": "ManualKPrototypes",
+    "selected_k": 5,
+    "candidates": [
+      {
+        "model_type": "ManualKPrototypes",
+        "k": 2,
+        "init": "random",
+        "n_init": 5,
+        "max_iter": 100,
+        "gower_silhouette": 0.17496833205223083,
+        "objective_name": "cost",
+        "objective": 180393.87396389517,
+        "min_cluster_pct": 36.18329938900204,
+        "max_cluster_pct": 63.81670061099797,
+        "selected": false
+      },
+      {
+        "model_type": "ManualKPrototypes",
+        "k": 3,
+        "init": "random",
+        "n_init": 5,
+        "max_iter": 100,
+        "gower_silhouette": 0.1507795751094818,
+        "objective_name": "cost",
+        "objective": 157192.0968249644,
+        "min_cluster_pct": 22.80244399185336,
+        "max_cluster_pct": 47.979633401221996,
+        "selected": false
+      },
+      {
+        "model_type": "ManualKPrototypes",
+        "k": 4,
+        "init": "random",
+        "n_init": 5,
+        "max_iter": 100,
+        "gower_silhouette": 0.1343025416135788,
+        "objective_name": "cost",
+        "objective": 145661.66076129107,
+        "min_cluster_pct": 19.9959266802444,
+        "max_cluster_pct": 37.66191446028513,
+        "selected": false
+      },
+      {
+        "model_type": "ManualKPrototypes",
+        "k": 5,
+        "init": "random",
+        "n_init": 5,
+        "max_iter": 100,
+        "gower_silhouette": 0.17249268293380737,
+        "objective_name": "cost",
+        "objective": 136785.72181991965,
+        "min_cluster_pct": 17.10794297352342,
+        "max_cluster_pct": 30.138492871690424,
+        "selected": true
+      },
+      {
+        "model_type": "ManualKPrototypes",
+        "k": 6,
+        "init": "random",
+        "n_init": 5,
+        "max_iter": 100,
+        "gower_silhouette": 0.14634360373020172,
+        "objective_name": "cost",
+        "objective": 131140.47484180285,
+        "min_cluster_pct": 10.936863543788187,
+        "max_cluster_pct": 22.492871690427698,
+        "selected": false
+      },
+      {
+        "model_type": "ManualKPrototypes",
+        "k": 7,
+        "init": "random",
+        "n_init": 5,
+        "max_iter": 100,
+        "gower_silhouette": 0.13131089508533478,
+        "objective_name": "cost",
+        "objective": 126257.70664297679,
+        "min_cluster_pct": 10.313645621181262,
+        "max_cluster_pct": 17.885947046843174,
+        "selected": false
+      },
+      {
+        "model_type": "ManualKPrototypes",
+        "k": 8,
+        "init": "random",
+        "n_init": 5,
+        "max_iter": 100,
+        "gower_silhouette": 0.13542403280735016,
+        "objective_name": "cost",
+        "objective": 120869.54835931689,
+        "min_cluster_pct": 8.276985743380855,
+        "max_cluster_pct": 16.582484725050918,
+        "selected": false
+      },
+      {
+        "model_type": "ManualKPrototypes",
+        "k": 9,
+        "init": "random",
+        "n_init": 5,
+        "max_iter": 100,
+        "gower_silhouette": 0.15177825093269348,
+        "objective_name": "cost",
+        "objective": 118065.90549775794,
+        "min_cluster_pct": 5.39714867617108,
+        "max_cluster_pct": 17.45824847250509,
+        "selected": false
+      },
+      {
+        "model_type": "ManualKPrototypes",
+        "k": 10,
+        "init": "random",
+        "n_init": 5,
+        "max_iter": 100,
+        "gower_silhouette": 0.12661564350128174,
+        "objective_name": "cost",
+        "objective": 113708.7885234715,
+        "min_cluster_pct": 6.313645621181263,
+        "max_cluster_pct": 14.602851323828919,
+        "selected": false
+      }
+    ]
+  },
+  "evaluation": {
+    "manual": {
+      "gower_silhouette": 0.17249268293380737,
+      "cost": 136785.72181991965,
+      "min_cluster_pct": 17.10794297352342,
+      "max_cluster_pct": 30.138492871690424,
+      "adjusted_rand_index_vs_old_segment": -0.00023457759610991246
+    },
+    "library_reference": {
+      "source": "backend/artifacts/manual_validation_ninit5_full/validation_report.csv",
+      "k": 5,
+      "metrics": {
+        "k": 5.0,
+        "gower_sil_kmeans_lib": 0.1906365156173706,
+        "gower_sil_kmeans_manual": 0.1906365156173706,
+        "ari_kmeans_lib_vs_manual": 1.0,
+        "inertia_gap_pct": 3.8015293164520047e-06,
+        "gower_sil_kproto_lib": 0.17249268293380737,
+        "gower_sil_kproto_manual": 0.17249268293380737,
+        "ari_kproto_lib_vs_manual": 1.0,
+        "cost_gap_pct": 7.446932709297819e-13,
+        "gower_gap_kmeans": 0.0,
+        "gower_gap_kproto": 0.0
+      }
+    }
+  },
+  "kpis": {
+    "overall": {
+      "sample_size": 24550,
+      "kpi_01_gmv": {
+        "total": 13137096.93,
+        "aov": 535.1159645621182
+      },
+      "kpi_02_mov": {
+        "median": 254.62,
+        "q1": 109.35499999999999,
+        "q3": 587.585
+      },
+      "kpi_03_discount_rate": {
+        "mean": 5.464663951120163,
+        "median": 5.0
+      },
+      "kpi_04_otdr": 60.15478615071284,
+      "kpi_05_avg_delay": {
+        "mean": 1.204651731160896,
+        "median": 0.9
+      },
+      "kpi_06_return_rate": 14.672097759674136,
+      "kpi_07_fraud_rate": {
+        "fraud_rate": 3.071283095723014,
+        "payment_failure_rate": 5.3319755600814664
+      }
+    },
+    "by_cluster": {
+      "C0": {
+        "sample_size": 7399,
+        "kpi_01_gmv": {
+          "total": 1553498.98,
+          "aov": 209.9606676577916
+        },
+        "kpi_02_mov": {
+          "median": 158.59,
+          "q1": 82.99000000000001,
+          "q3": 293.925
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.511825922421949,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 81.03797810514935,
+        "kpi_05_avg_delay": {
+          "mean": 0.33455872415191246,
+          "median": 0.3
+        },
+        "kpi_06_return_rate": 17.394242465198,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 0.16218407892958508,
+          "payment_failure_rate": 5.027706446817137
+        }
+      },
+      "C1": {
+        "sample_size": 4200,
+        "kpi_01_gmv": {
+          "total": 2148458.1799999997,
+          "aov": 511.5376619047618
+        },
+        "kpi_02_mov": {
+          "median": 426.265,
+          "q1": 238.8325,
+          "q3": 729.495
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.527452380952381,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 72.88095238095238,
+        "kpi_05_avg_delay": {
+          "mean": 0.5809761904761904,
+          "median": 0.5
+        },
+        "kpi_06_return_rate": 7.9523809523809526,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 0.5476190476190477,
+          "payment_failure_rate": 5.476190476190476
+        }
+      },
+      "C2": {
+        "sample_size": 4363,
+        "kpi_01_gmv": {
+          "total": 664994.6,
+          "aov": 152.4168232867293
+        },
+        "kpi_02_mov": {
+          "median": 123.74,
+          "q1": 61.385000000000005,
+          "q3": 220.02499999999998
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.672473068989228,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 68.0724272289709,
+        "kpi_05_avg_delay": {
+          "mean": 0.7762090304836122,
+          "median": 0.7
+        },
+        "kpi_06_return_rate": 8.342883337153335,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 0.16044006417602566,
+          "payment_failure_rate": 5.432042172816869
+        }
+      },
+      "C3": {
+        "sample_size": 4374,
+        "kpi_01_gmv": {
+          "total": 1675298.14,
+          "aov": 383.0128349336991
+        },
+        "kpi_02_mov": {
+          "median": 215.96499999999997,
+          "q1": 96.4075,
+          "q3": 432.825
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.030727023319616,
+          "median": 0.0
+        },
+        "kpi_04_otdr": 0.7315957933241883,
+        "kpi_05_avg_delay": {
+          "mean": 3.9958619112940106,
+          "median": 3.8
+        },
+        "kpi_06_return_rate": 28.303612254229538,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 1.2802926383173296,
+          "payment_failure_rate": 5.3955189757658895
+        }
+      },
+      "C4": {
+        "sample_size": 4214,
+        "kpi_01_gmv": {
+          "total": 7094847.029999999,
+          "aov": 1683.6371689606074
+        },
+        "kpi_02_mov": {
+          "median": 1503.54,
+          "q1": 915.315,
+          "q3": 2270.0875
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.55453251067869,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 64.28571428571429,
+        "kpi_05_avg_delay": {
+          "mean": 0.9003796867584243,
+          "median": 0.8
+        },
+        "kpi_06_return_rate": 8.993830090175607,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 15.567157095396297,
+          "payment_failure_rate": 5.552918841955387
+        }
+      }
+    }
+  },
+  "feature_schema": {
+    "features": {
+      "num": [
+        "item_price_usd",
+        "quantity",
+        "total_order_value_usd",
+        "return_rate",
+        "fraud_rate",
+        "customer_review_score",
+        "actual_delivery_days",
+        "delivery_delay_days",
+        "shipping_distance_km",
+        "package_weight_kg",
+        "account_age_months"
+      ],
+      "cat": [
+        "payment_status",
+        "carrier_type",
+        "location_type",
+        "product_category"
+      ],
+      "log": [
+        "item_price_usd",
+        "total_order_value_usd",
+        "shipping_distance_km",
+        "package_weight_kg"
+      ]
+    },
+    "input_format": "kprototypes_mixed",
+    "feature_order": [
+      "item_price_usd",
+      "quantity",
+      "total_order_value_usd",
+      "return_rate",
+      "fraud_rate",
+      "customer_review_score",
+      "actual_delivery_days",
+      "delivery_delay_days",
+      "shipping_distance_km",
+      "package_weight_kg",
+      "account_age_months",
+      "payment_status",
+      "carrier_type",
+      "location_type",
+      "product_category"
+    ],
+    "cat_idx": [
+      11,
+      12,
+      13,
+      14
+    ],
+    "matrix_shape": [
+      24550,
+      15
+    ]
+  },
+  "cluster_distribution": {
+    "counts": {
+      "0": 7399,
+      "1": 4200,
+      "2": 4363,
+      "3": 4374,
+      "4": 4214
+    },
+    "percentages": {
+      "0": 30.138492871690424,
+      "1": 17.10794297352342,
+      "2": 17.771894093686356,
+      "3": 17.816700610997962,
+      "4": 17.164969450101832
+    }
+  },
+  "clusters": [
+    {
+      "cluster_label": 0,
+      "cluster_name": "Budget Everyday Shoppers",
+      "size": 7399,
+      "percentage": 30.138492871690424,
+      "numeric_means": {
+        "item_price_usd": 74.0313339640492,
+        "quantity": 2.781456953642384,
+        "total_order_value_usd": 209.9606676577916,
+        "return_rate": 0.17394242465198,
+        "fraud_rate": 0.0016218407892958507,
+        "customer_review_score": 4.707257737532099,
+        "actual_delivery_days": 3.2144073523449115,
+        "delivery_delay_days": 0.33455872415191235,
+        "shipping_distance_km": 598.4079199891876,
+        "package_weight_kg": 1.8426111636707663,
+        "account_age_months": 60.59710771725909
+      },
+      "numeric_zscore_vs_overall": {
+        "item_price_usd": -0.4852632229039356,
+        "quantity": -0.007756141748004043,
+        "total_order_value_usd": -0.44318309158652935,
+        "return_rate": 0.07693422222392599,
+        "fraud_rate": -0.16860573663019673,
+        "customer_review_score": 0.4364807316812927,
+        "actual_delivery_days": -0.4606381111977572,
+        "delivery_delay_days": -0.47707208241090066,
+        "shipping_distance_km": -0.008123672674038122,
+        "package_weight_kg": -0.696740890541308,
+        "account_age_months": 0.0034319474355985462
+      },
+      "categorical_distribution": {
+        "payment_status": {
+          "Success": 0.9497229355318286,
+          "Failed": 0.05027706446817137
+        },
+        "carrier_type": {
+          "Third_Party_Ground": 0.39613461278551154,
+          "Internal_Fleet": 0.369509393161238,
+          "Third_Party_Air": 0.23435599405325044
+        },
+        "location_type": {
+          "Urban": 0.5821056899581024,
+          "Suburban": 0.34423570752804433,
+          "Rural": 0.07365860251385323
+        },
+        "product_category": {
+          "Clothing": 0.7257737532098932,
+          "Toys": 0.24962832815245303,
+          "Groceries": 0.014326260305446682,
+          "Electronics": 0.008649817542911204,
+          "Home": 0.0016218407892958507
+        }
+      },
+      "categorical_top": {
+        "payment_status": {
+          "value": "Success",
+          "share": 0.9497229355318286,
+          "lift_vs_overall": 1.0032140642531042
+        },
+        "carrier_type": {
+          "value": "Third_Party_Ground",
+          "share": 0.39613461278551154,
+          "lift_vs_overall": 1.1878715944649212
+        },
+        "location_type": {
+          "value": "Urban",
+          "share": 0.5821056899581024,
+          "lift_vs_overall": 1.1558310165376426
+        },
+        "product_category": {
+          "value": "Clothing",
+          "share": 0.7257737532098932,
+          "lift_vs_overall": 2.4569423112662547
+        }
+      },
+      "categorical_lift": {
+        "payment_status": {
+          "Failed": 0.9429350135168886,
+          "Success": 1.0032140642531042
+        },
+        "carrier_type": {
+          "Internal_Fleet": 1.0989043733626156,
+          "Third_Party_Air": 0.7096003519989268,
+          "Third_Party_Ground": 1.1878715944649212
+        },
+        "location_type": {
+          "Rural": 0.3730799859119242,
+          "Suburban": 1.1515174573938531,
+          "Urban": 1.1558310165376426
+        },
+        "product_category": {
+          "Clothing": 2.4569423112662547,
+          "Electronics": 0.04314364499765747,
+          "Groceries": 0.09606929541073915,
+          "Home": 0.007898470814761582,
+          "Toys": 1.6680390463099406
+        }
+      },
+      "kpis": {
+        "sample_size": 7399,
+        "kpi_01_gmv": {
+          "total": 1553498.98,
+          "aov": 209.9606676577916
+        },
+        "kpi_02_mov": {
+          "median": 158.59,
+          "q1": 82.99000000000001,
+          "q3": 293.925
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.511825922421949,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 81.03797810514935,
+        "kpi_05_avg_delay": {
+          "mean": 0.33455872415191246,
+          "median": 0.3
+        },
+        "kpi_06_return_rate": 17.394242465198,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 0.16218407892958508,
+          "payment_failure_rate": 5.027706446817137
+        }
+      }
+    },
+    {
+      "cluster_label": 1,
+      "cluster_name": "Bulk Home Essentials Buyers",
+      "size": 4200,
+      "percentage": 17.10794297352342,
+      "numeric_means": {
+        "item_price_usd": 266.46274523809524,
+        "quantity": 1.9354761904761906,
+        "total_order_value_usd": 511.5376619047618,
+        "return_rate": 0.07952380952380952,
+        "fraud_rate": 0.0054761904761904765,
+        "customer_review_score": 4.613095238095238,
+        "actual_delivery_days": 3.4581190476190478,
+        "delivery_delay_days": 0.5809761904761904,
+        "shipping_distance_km": 581.2410238095238,
+        "package_weight_kg": 21.270054761904763,
+        "account_age_months": 60.49190476190476
+      },
+      "numeric_zscore_vs_overall": {
+        "item_price_usd": -0.07040143107650766,
+        "quantity": -0.4405133027882372,
+        "total_order_value_usd": -0.03213696706015731,
+        "return_rate": -0.1899150273257256,
+        "fraud_rate": -0.1462666734206689,
+        "customer_review_score": 0.31510621885802603,
+        "actual_delivery_days": -0.33453465279997435,
+        "delivery_delay_days": -0.341961361080247,
+        "shipping_distance_km": -0.0482240419407251,
+        "package_weight_kg": 1.4096234812993604,
+        "account_age_months": 0.00042011629227911096
+      },
+      "categorical_distribution": {
+        "payment_status": {
+          "Success": 0.9452380952380952,
+          "Failed": 0.05476190476190476
+        },
+        "carrier_type": {
+          "Third_Party_Ground": 0.37976190476190474,
+          "Third_Party_Air": 0.3130952380952381,
+          "Internal_Fleet": 0.30714285714285716
+        },
+        "location_type": {
+          "Urban": 0.5628571428571428,
+          "Suburban": 0.315,
+          "Rural": 0.12214285714285714
+        },
+        "product_category": {
+          "Home": 0.9483333333333334,
+          "Electronics": 0.05119047619047619,
+          "Groceries": 0.0004761904761904762
+        }
+      },
+      "categorical_top": {
+        "payment_status": {
+          "value": "Success",
+          "share": 0.9452380952380952,
+          "lift_vs_overall": 0.9984766248481235
+        },
+        "carrier_type": {
+          "value": "Third_Party_Ground",
+          "share": 0.37976190476190474,
+          "lift_vs_overall": 1.1387754686582097
+        },
+        "location_type": {
+          "value": "Urban",
+          "share": 0.5628571428571428,
+          "lift_vs_overall": 1.1176110366501824
+        },
+        "product_category": {
+          "value": "Home",
+          "share": 0.9483333333333334,
+          "lift_vs_overall": 4.618445414269656
+        }
+      },
+      "categorical_lift": {
+        "payment_status": {
+          "Failed": 1.0270471825093674,
+          "Success": 0.9984766248481235
+        },
+        "carrier_type": {
+          "Internal_Fleet": 0.913429090594445,
+          "Third_Party_Air": 0.9480128385838795,
+          "Third_Party_Ground": 1.1387754686582097
+        },
+        "location_type": {
+          "Rural": 0.6186521854460785,
+          "Suburban": 1.0537198528409866,
+          "Urban": 1.1176110366501824
+        },
+        "product_category": {
+          "Clothing": 0.0,
+          "Electronics": 0.25532836051933977,
+          "Groceries": 0.0031932467059481535,
+          "Home": 4.618445414269656,
+          "Toys": 0.0
+        }
+      },
+      "kpis": {
+        "sample_size": 4200,
+        "kpi_01_gmv": {
+          "total": 2148458.1799999997,
+          "aov": 511.5376619047618
+        },
+        "kpi_02_mov": {
+          "median": 426.265,
+          "q1": 238.8325,
+          "q3": 729.495
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.527452380952381,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 72.88095238095238,
+        "kpi_05_avg_delay": {
+          "mean": 0.5809761904761904,
+          "median": 0.5
+        },
+        "kpi_06_return_rate": 7.9523809523809526,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 0.5476190476190477,
+          "payment_failure_rate": 5.476190476190476
+        }
+      }
+    },
+    {
+      "cluster_label": 2,
+      "cluster_name": "Frequent Grocery Shoppers",
+      "size": 4363,
+      "percentage": 17.771894093686356,
+      "numeric_means": {
+        "item_price_usd": 34.523726793490724,
+        "quantity": 4.889754755901903,
+        "total_order_value_usd": 152.4168232867293,
+        "return_rate": 0.08342883337153335,
+        "fraud_rate": 0.0016044006417602567,
+        "customer_review_score": 4.551913820765528,
+        "actual_delivery_days": 3.6577125830850328,
+        "delivery_delay_days": 0.7762090304836122,
+        "shipping_distance_km": 598.7218656887462,
+        "package_weight_kg": 8.656367178546871,
+        "account_age_months": 60.69539307815723
+      },
+      "numeric_zscore_vs_overall": {
+        "item_price_usd": -0.5704374498821412,
+        "quantity": 1.0707328869132235,
+        "total_order_value_usd": -0.5216147182367491,
+        "return_rate": -0.17887850998405477,
+        "fraud_rate": -0.16870681634268514,
+        "customer_review_score": 0.236243988494124,
+        "actual_delivery_days": -0.23125920240441686,
+        "delivery_delay_days": -0.2349151754575033,
+        "shipping_distance_km": -0.007390322955473722,
+        "package_weight_kg": 0.04202089433165103,
+        "account_age_months": 0.00624573636280498
+      },
+      "categorical_distribution": {
+        "payment_status": {
+          "Success": 0.9456795782718314,
+          "Failed": 0.05432042172816869
+        },
+        "carrier_type": {
+          "Third_Party_Air": 0.5406830162732065,
+          "Internal_Fleet": 0.25716250286500114,
+          "Third_Party_Ground": 0.20215448086179236
+        },
+        "location_type": {
+          "Urban": 0.5519138207655283,
+          "Suburban": 0.3105661242264497,
+          "Rural": 0.137520055008022
+        },
+        "product_category": {
+          "Groceries": 0.699518679807472,
+          "Toys": 0.22690809076323631,
+          "Clothing": 0.031171212468484987,
+          "Home": 0.022920009168003668,
+          "Electronics": 0.019482007792803117
+        }
+      },
+      "categorical_top": {
+        "payment_status": {
+          "value": "Success",
+          "share": 0.9456795782718314,
+          "lift_vs_overall": 0.9989429734767635
+        },
+        "carrier_type": {
+          "value": "Third_Party_Air",
+          "share": 0.5406830162732065,
+          "lift_vs_overall": 1.637119887704393
+        },
+        "location_type": {
+          "value": "Urban",
+          "share": 0.5519138207655283,
+          "lift_vs_overall": 1.0958819394850954
+        },
+        "product_category": {
+          "value": "Groceries",
+          "share": 0.699518679807472,
+          "lift_vs_overall": 4.690845012093263
+        }
+      },
+      "categorical_lift": {
+        "payment_status": {
+          "Failed": 1.018767267705532,
+          "Success": 0.9989429734767635
+        },
+        "carrier_type": {
+          "Internal_Fleet": 0.7647897571575746,
+          "Third_Party_Air": 1.637119887704393,
+          "Third_Party_Ground": 0.6061918291385127
+        },
+        "location_type": {
+          "Rural": 0.6965375181446132,
+          "Suburban": 1.0388879070390162,
+          "Urban": 1.0958819394850954
+        },
+        "product_category": {
+          "Clothing": 0.10552306482367713,
+          "Electronics": 0.0971725500433394,
+          "Groceries": 4.690845012093263,
+          "Home": 0.11162194506536205,
+          "Toys": 1.5162203669671888
+        }
+      },
+      "kpis": {
+        "sample_size": 4363,
+        "kpi_01_gmv": {
+          "total": 664994.6,
+          "aov": 152.4168232867293
+        },
+        "kpi_02_mov": {
+          "median": 123.74,
+          "q1": 61.385000000000005,
+          "q3": 220.02499999999998
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.672473068989228,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 68.0724272289709,
+        "kpi_05_avg_delay": {
+          "mean": 0.7762090304836122,
+          "median": 0.7
+        },
+        "kpi_06_return_rate": 8.342883337153335,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 0.16044006417602566,
+          "payment_failure_rate": 5.432042172816869
+        }
+      }
+    },
+    {
+      "cluster_label": 3,
+      "cluster_name": "At-Risk Rural Returns",
+      "size": 4374,
+      "percentage": 17.816700610997962,
+      "numeric_means": {
+        "item_price_usd": 198.4780155464106,
+        "quantity": 2.747599451303155,
+        "total_order_value_usd": 383.0128349336991,
+        "return_rate": 0.2830361225422954,
+        "fraud_rate": 0.012802926383173296,
+        "customer_review_score": 3.2567443987197073,
+        "actual_delivery_days": 6.961796982167352,
+        "delivery_delay_days": 3.9958619112940106,
+        "shipping_distance_km": 631.2256287151349,
+        "package_weight_kg": 6.761865569272977,
+        "account_age_months": 60.704160951074535
+      },
+      "numeric_zscore_vs_overall": {
+        "item_price_usd": -0.21696932552815348,
+        "quantity": -0.025075775042501827,
+        "total_order_value_usd": -0.20731489190085045,
+        "return_rate": 0.3852587128247356,
+        "fraud_rate": -0.10380233317097196,
+        "customer_review_score": -1.4332163440644021,
+        "actual_delivery_days": 1.4783693367338846,
+        "delivery_delay_days": 1.5304208197927294,
+        "shipping_distance_km": 0.06853562698177243,
+        "package_weight_kg": -0.16338496218217727,
+        "account_age_months": 0.0064967497742064026
+      },
+      "categorical_distribution": {
+        "payment_status": {
+          "Success": 0.9460448102423411,
+          "Failed": 0.053955189757658895
+        },
+        "carrier_type": {
+          "Third_Party_Ground": 0.3715134887974394,
+          "Internal_Fleet": 0.31641518061271146,
+          "Third_Party_Air": 0.3120713305898491
+        },
+        "location_type": {
+          "Rural": 0.5786465477823503,
+          "Urban": 0.227251943301326,
+          "Suburban": 0.19410150891632372
+        },
+        "product_category": {
+          "Clothing": 0.39871970736168266,
+          "Toys": 0.18564243255601282,
+          "Home": 0.17718335619570189,
+          "Electronics": 0.12391403749428441,
+          "Groceries": 0.11454046639231824
+        }
+      },
+      "categorical_top": {
+        "payment_status": {
+          "value": "Success",
+          "share": 0.9460448102423411,
+          "lift_vs_overall": 0.9993287763628705
+        },
+        "carrier_type": {
+          "value": "Third_Party_Ground",
+          "share": 0.3715134887974394,
+          "lift_vs_overall": 1.1140413032829044
+        },
+        "location_type": {
+          "value": "Rural",
+          "share": 0.5786465477823503,
+          "lift_vs_overall": 2.93083819848498
+        },
+        "product_category": {
+          "value": "Clothing",
+          "share": 0.39871970736168266,
+          "lift_vs_overall": 1.3497750711154592
+        }
+      },
+      "categorical_lift": {
+        "payment_status": {
+          "Failed": 1.0119174244083466,
+          "Success": 0.9993287763628705
+        },
+        "carrier_type": {
+          "Internal_Fleet": 0.9410045649960104,
+          "Third_Party_Air": 0.9449125759719776,
+          "Third_Party_Ground": 1.1140413032829044
+        },
+        "location_type": {
+          "Rural": 2.93083819848498,
+          "Suburban": 0.6492971854334034,
+          "Urban": 0.45123222323257467
+        },
+        "product_category": {
+          "Clothing": 1.3497750711154592,
+          "Electronics": 0.618059654710419,
+          "Groceries": 0.7680875307105743,
+          "Home": 0.8628945436628609,
+          "Toys": 1.2404795098666614
+        }
+      },
+      "kpis": {
+        "sample_size": 4374,
+        "kpi_01_gmv": {
+          "total": 1675298.14,
+          "aov": 383.0128349336991
+        },
+        "kpi_02_mov": {
+          "median": 215.96499999999997,
+          "q1": 96.4075,
+          "q3": 432.825
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.030727023319616,
+          "median": 0.0
+        },
+        "kpi_04_otdr": 0.7315957933241883,
+        "kpi_05_avg_delay": {
+          "mean": 3.9958619112940106,
+          "median": 3.8
+        },
+        "kpi_06_return_rate": 28.303612254229538,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 1.2802926383173296,
+          "payment_failure_rate": 5.3955189757658895
+        }
+      }
+    },
+    {
+      "cluster_label": 4,
+      "cluster_name": "Premium Electronics Buyers",
+      "size": 4214,
+      "percentage": 17.164969450101832,
+      "numeric_means": {
+        "item_price_usd": 1105.286521120076,
+        "quantity": 1.5652586616041766,
+        "total_order_value_usd": 1683.6371689606074,
+        "return_rate": 0.08993830090175606,
+        "fraud_rate": 0.15567157095396297,
+        "customer_review_score": 4.494779307071666,
+        "actual_delivery_days": 3.8092548647365927,
+        "delivery_delay_days": 0.9003796867584243,
+        "shipping_distance_km": 601.3896060749881,
+        "package_weight_kg": 7.756808258186996,
+        "account_age_months": 59.7906976744186
+      },
+      "numeric_zscore_vs_overall": {
+        "item_price_usd": 1.738014005810032,
+        "quantity": -0.6298961986384459,
+        "total_order_value_usd": 1.5654217629669307,
+        "return_rate": -0.16048122123914188,
+        "fraud_rate": 0.724236620476175,
+        "customer_review_score": 0.1625981761329438,
+        "actual_delivery_days": -0.15284685625805383,
+        "delivery_delay_days": -0.16683239225368296,
+        "shipping_distance_km": -0.0011587145461049528,
+        "package_weight_kg": -0.05551117933705052,
+        "account_age_months": -0.019654579678894734
+      },
+      "categorical_distribution": {
+        "payment_status": {
+          "Success": 0.9444708115804461,
+          "Failed": 0.05552918841955387
+        },
+        "carrier_type": {
+          "Internal_Fleet": 0.4093497864261984,
+          "Third_Party_Air": 0.3168011390602753,
+          "Third_Party_Ground": 0.27384907451352636
+        },
+        "location_type": {
+          "Urban": 0.5436639772187944,
+          "Suburban": 0.3001898433792122,
+          "Rural": 0.15614617940199335
+        },
+        "product_category": {
+          "Electronics": 0.9530137636449929,
+          "Home": 0.04057902230659706,
+          "Toys": 0.005932605600379687,
+          "Clothing": 0.00047460844803037496
+        }
+      },
+      "categorical_top": {
+        "payment_status": {
+          "value": "Success",
+          "share": 0.9444708115804461,
+          "lift_vs_overall": 0.997666125566884
+        },
+        "carrier_type": {
+          "value": "Internal_Fleet",
+          "share": 0.4093497864261984,
+          "lift_vs_overall": 1.217387917233576
+        },
+        "location_type": {
+          "value": "Urban",
+          "share": 0.5436639772187944,
+          "lift_vs_overall": 1.0795010223812198
+        },
+        "product_category": {
+          "value": "Electronics",
+          "share": 0.9530137636449929,
+          "lift_vs_overall": 4.753451421675046
+        }
+      },
+      "categorical_lift": {
+        "payment_status": {
+          "Failed": 1.0414374145913274,
+          "Success": 0.997666125566884
+        },
+        "carrier_type": {
+          "Internal_Fleet": 1.217387917233576,
+          "Third_Party_Air": 0.9592338386691858,
+          "Third_Party_Ground": 0.8211792817035632
+        },
+        "location_type": {
+          "Rural": 0.790878626845252,
+          "Suburban": 1.0041777701266739,
+          "Urban": 1.0795010223812198
+        },
+        "product_category": {
+          "Clothing": 0.0016066791780399484,
+          "Electronics": 4.753451421675046,
+          "Groceries": 0.0,
+          "Home": 0.19762249506585158,
+          "Toys": 0.03964220672001124
+        }
+      },
+      "kpis": {
+        "sample_size": 4214,
+        "kpi_01_gmv": {
+          "total": 7094847.029999999,
+          "aov": 1683.6371689606074
+        },
+        "kpi_02_mov": {
+          "median": 1503.54,
+          "q1": 915.315,
+          "q3": 2270.0875
+        },
+        "kpi_03_discount_rate": {
+          "mean": 5.55453251067869,
+          "median": 5.0
+        },
+        "kpi_04_otdr": 64.28571428571429,
+        "kpi_05_avg_delay": {
+          "mean": 0.9003796867584243,
+          "median": 0.8
+        },
+        "kpi_06_return_rate": 8.993830090175607,
+        "kpi_07_fraud_rate": {
+          "fraud_rate": 15.567157095396297,
+          "payment_failure_rate": 5.552918841955387
+        }
+      }
+    }
+  ],
+  "artifact_validation": {
+    "pickle_loaded": true,
+    "n_samples_scored": 10,
+    "predictions": [
+      3,
+      2,
+      1,
+      2,
+      0,
+      3,
+      0,
+      4,
+      2,
+      2
+    ],
+    "cluster_names": [
+      "At-Risk Rural Returns",
+      "Frequent Grocery Shoppers",
+      "Bulk Home Essentials Buyers",
+      "Frequent Grocery Shoppers",
+      "Budget Everyday Shoppers",
+      "At-Risk Rural Returns",
+      "Budget Everyday Shoppers",
+      "Premium Electronics Buyers",
+      "Frequent Grocery Shoppers",
+      "Frequent Grocery Shoppers"
+    ],
+    "predictions_match_exported_labels": true,
+    "model_class": "ManualKPrototypes",
+    "model_module": "backend.ml_models",
+    "input_format": "kprototypes_mixed"
+  }
+}

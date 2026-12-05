@@ -1,0 +1,39 @@
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Database lokal
+*.db
+*.sqlite3
+
+# Cache eksperimen notebook (artifacts/ tetap di-commit)
+experiments/
+
+# FastAPI / Uvicorn / Logs
+*.log
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.vercel
+.env*
+
+# Keep the documented template, ignore real secrets.
+!.env.example

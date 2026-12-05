@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { AuthProvider } from "@/components/auth-provider";
 import { Sidebar } from "@/components/sidebar";
 
 const geistSans = Geist({
@@ -15,17 +16,21 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Customer Segmentation Intelligence",
-  description: "E-commerce customer and logistics segmentation dashboard",
+  description: "Dashboard segmentasi pelanggan e-commerce berbasis K-Prototypes",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="id" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
-        <Sidebar />
-        <main className="ml-[230px] min-h-screen bg-slate-50">
-          {children}
-        </main>
+        <AuthProvider>
+          <Sidebar />
+          <main className="min-h-screen bg-slate-50 lg:pl-[230px]">
+            {children}
+          </main>
+        </AuthProvider>
       </body>
     </html>
   );

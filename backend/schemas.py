@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -42,6 +43,7 @@ class PredictResponse(BaseModel):
 class BatchPrediction(BaseModel):
     row: int
     cluster_id: int
+    cluster_name: str
     persona_name: str
     recommendation: str
 
@@ -57,3 +59,48 @@ class BatchPredictResponse(BaseModel):
 
 class SummaryResponse(BaseModel):
     summary: Dict[str, Any]
+
+
+class HealthResponse(BaseModel):
+    status: str
+    model_loaded: bool
+    summary_loaded: bool
+    data_loaded: bool
+    model_type: Optional[str] = None
+    k: Optional[int] = None
+    n_rows: Optional[int] = None
+    artifact_file: Optional[str] = None
+    generated_at: Optional[str] = None
+    detail: Optional[str] = None
+
+
+class ClusterPredictionResponse(BaseModel):
+    cluster_label: int
+    cluster_name: str
+
+
+class ClusterDataResponse(BaseModel):
+    items: List[Dict[str, Any]]
+    page: int
+    limit: int
+    total: int
+    total_pages: int
+    has_next: bool
+    has_prev: bool
+    cluster_label: Optional[int] = None
+
+
+class PredictionLogItem(BaseModel):
+    id: int
+    cluster_id: int
+    cluster_name: str
+    created_at: datetime
+    recommendation: Optional[str] = None
+    input: Dict[str, Any]
+
+
+class PredictionHistoryResponse(BaseModel):
+    items: List[PredictionLogItem]
+    limit: int
+    total: int
+    database_enabled: bool

@@ -60,3 +60,42 @@ Full-stack Business Intelligence & Machine Learning web application for customer
     │   ├── components/
     │   └── lib/api.ts
     └── package.json
+```
+
+## Optional Supabase/PostgreSQL
+
+The API keeps working with the local clustered data when `DATABASE_URL` is empty. To use
+Supabase/PostgreSQL for paginated segment data and prediction history:
+
+1. Configure Supabase Auth email/password sign-up and confirmation settings.
+2. Copy `frontend/.env.example.local` to `frontend/.env.local` and set
+   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+3. Copy `backend/.env.example` to `backend/.env`; set `SUPABASE_URL` for JWT
+   checks and `DATABASE_URL` to the Supabase PostgreSQL connection.
+4. Run the migration from the repository root:
+   `backend\venv\Scripts\python.exe -m alembic upgrade head`
+5. Run the clustered-data seed:
+   `backend\venv\Scripts\python.exe -m backend.scripts.seed_supabase`
+   Do not also execute `backend/db/schema.sql` when using Alembic. If choosing
+   the SQL schema in the Supabase SQL Editor instead, apply it instead of the
+   migration and run the seeder normally.
+6. Enable public email/password sign-up in Supabase Auth settings. If a **Before
+   User Created** hook is configured for `public.check_signup_allowlist`, disable
+   or remove it in the Supabase Dashboard, otherwise it will continue rejecting
+   emails that are not in the old allowlist. Email confirmation remains controlled
+   by Supabase Auth settings and may be required before users can sign in.
+7. The migration creates `public.profiles` linked to `auth.users`, a signup
+
+   trigger that copies `display_name` metadata, timestamps (`created_at`,
+   `updated_at`, optional `deleted_at`) and RLS policies. Email/password remain
+   managed only by Supabase Auth. Public dashboard routes stay open, while
+   prediction and prediction history require a valid user token.
+9. Start FastAPI and the frontend. `GET /api/clusters/data` reads PostgreSQL;
+   `POST /api/clusters/predict` writes user-owned entries to `prediction_logs`;
+   `GET /api/clusters/predictions?limit=20` returns that user's history.
+
+If `DATABASE_URL` is set but the database is unavailable, data/history endpoints
+return `503`; inference still uses the local model and prediction logging is best effort.
+If `DATABASE_URL` is empty, data continues to come from
+`backend/artifacts/ecommerce_logistics_clustered.csv`, and prediction history is
+disabled. Authentication still requires Supabase Auth configuration for inference.
