@@ -107,7 +107,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           # alembic is dev-only because the API runtime does not use it.
-          python -m pip install alembic==1.20.1
+          python -m pip install alembic==1.20.1 uv
 
       - name: Run database migrations
         # alembic.ini lives at the repository root and migrations/env.py
