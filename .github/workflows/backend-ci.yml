@@ -1,0 +1,82 @@
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Compile and import check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # numpy 2.5.x requires Python >=3.12, which is also the minimum
+      # runtime Vercel currently offers for Python functions.
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements.txt
+
+      - name: Byte-compile Python sources
+        run: |
+          find backend -type f -name '*.py' \
+            -not -path 'backend/venv/*' \
+            -not -path 'backend/.venv/*' \
+            -not -path '*/__pycache__/*' \
+            -print0 | xargs -0 python -m py_compile
+
+      - name: Verify package import from repository root
+        run: python -c "from backend.main import app; print(app.title)"
+
+      - name: Verify import from backend root (Vercel layout)
+        working-directory: backend
+        run: python -c "import main; assert main.app; print(main.app.title)"
+
+      # Vercel deploys with Root Directory=backend, so the repository root
+      # (and the `backend` package) is absent. The pickle still references
+      # `backend.ml_models.*`; verify the alias fallback in a clean copy.
+      - name: Verify Vercel-style pickle import alias
+        run: |
+          tmpdir="$(mktemp -d)"
+          mkdir -p "$tmpdir/services" "$tmpdir/core"
+          cp backend/ml_models.py backend/config.py "$tmpdir/"
+          cp backend/services/artifact_store.py "$tmpdir/services/"
+          cp backend/core/*.py "$tmpdir/core/"
+          cd "$tmpdir"
+          python - <<'PY'
+          from services.artifact_store import _ensure_ml_models_importable
+
+          _ensure_ml_models_importable()
+          import backend.ml_models as ml_models
+
+          assert hasattr(ml_models, "ManualKMeans")
+          assert hasattr(ml_models, "ManualKPrototypes")
+          print("Vercel-style backend.ml_models alias OK")
+          PY

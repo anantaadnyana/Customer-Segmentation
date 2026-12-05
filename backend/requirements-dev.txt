@@ -1,0 +1,17 @@
+# Development, notebook, training, and migration tooling.
+# Install with: pip install -r backend/requirements-dev.txt
+-r requirements.txt
+
+# Notebook / plotting / training / validation only.
+scikit-learn==1.9.1
+matplotlib==3.11.2
+seaborn==0.13.2
+scipy==1.18.1
+joblib==1.6.0
+kmodes==0.12.2
+gower==0.1.2
+ipykernel==7.4.0
+
+# Database migrations and Supabase client are not imported by the API runtime.
+alembic==1.20.1
+supabase==2.27.2

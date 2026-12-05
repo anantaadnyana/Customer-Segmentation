@@ -1,0 +1,33 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "builds": [
+    {
+      "src": "main.py",
+      "use": "@vercel/python",
+      "config": {
+        "includeFiles": [
+          "artifacts/clustering_model.pkl",
+          "artifacts/cluster_summary.json",
+          "artifacts/ecommerce_logistics_clustered.csv"
+        ],
+        "excludeFiles": [
+          "venv/**",
+          ".venv/**",
+          "**/__pycache__/**",
+          "**/*.pyc",
+          ".env",
+          ".env.*",
+          "ecommerce_logistics.csv",
+          "artifacts/manual_validation/**",
+          "artifacts/manual_validation_ninit5_full/**"
+        ]
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "main.py"
+    }
+  ]
+}

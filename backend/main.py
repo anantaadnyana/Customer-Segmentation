@@ -9,12 +9,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 try:
-    from .config import FRONTEND_ORIGINS
+    from .config import FRONTEND_ORIGIN_REGEX, FRONTEND_ORIGINS
     from .db.connection import Database
     from .routers import clusters, health, legacy
     from .services.artifact_store import ArtifactLoadError, load_artifacts
 except ImportError:  # Allows running `uvicorn main:app` from backend/.
-    from config import FRONTEND_ORIGINS  # type: ignore[no-redef]
+    from config import (  # type: ignore[no-redef]
+        FRONTEND_ORIGIN_REGEX,
+        FRONTEND_ORIGINS,
+    )
     from db.connection import Database  # type: ignore[no-redef]
     from routers import clusters, health, legacy  # type: ignore[no-redef]
     from services.artifact_store import (  # type: ignore[no-redef]
@@ -80,6 +83,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=FRONTEND_ORIGINS,
+    allow_origin_regex=FRONTEND_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],

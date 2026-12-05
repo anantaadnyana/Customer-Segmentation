@@ -93,11 +93,32 @@ SUPABASE_JWT_ISSUER = os.getenv(
 
 # Explicit origins are required because allow_credentials=True cannot be
 # combined with allow_origins=["*"].
-FRONTEND_ORIGINS = [
+#
+# Local origins are always kept so `next dev` keeps working even when
+# FRONTEND_ORIGINS is configured only with deployed domains.  The regex below
+# covers Vercel preview and production deployments, which use generated
+# `*.vercel.app` hostnames.  CORSMiddleware applies `allow_origin_regex`
+# in addition to `allow_origins`.
+_DEFAULT_FRONTEND_ORIGINS = (
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3001",
+)
+_CONFIGURED_FRONTEND_ORIGINS = [
     origin.strip()
-    for origin in os.getenv(
-        "FRONTEND_ORIGINS",
-        "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001",
-    ).split(",")
+    for origin in os.getenv("FRONTEND_ORIGINS", "").split(",")
     if origin.strip()
 ]
+FRONTEND_ORIGINS = list(
+    dict.fromkeys(
+        [*_DEFAULT_FRONTEND_ORIGINS, *_CONFIGURED_FRONTEND_ORIGINS]
+    )
+)
+
+FRONTEND_ORIGIN_REGEX = (
+    os.getenv(
+        "FRONTEND_ORIGIN_REGEX",
+        r"https://.*\.vercel\.app",
+    ).strip()
+    or None
+)

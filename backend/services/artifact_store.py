@@ -6,6 +6,7 @@ import json
 import logging
 import pickle
 import sys
+import types
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -58,20 +59,33 @@ class AppArtifacts:
 
 
 def _ensure_ml_models_importable() -> None:
-    """Import the stable pickle module before unpickling.
+    """Make every module path used by the pickle importable.
 
-    The pickle stores classes as ``backend.ml_models.*``.  That import requires
-    the repository root on sys.path; add it so the app also works when uvicorn
-    is started from inside ``backend/``.
+    The artifact is exported from the repository root, so its classes are
+    pickled as ``backend.ml_models.*``.  When Vercel deploys with Root
+    Directory ``backend/``, only ``backend/`` exists at runtime and
+    ``backend`` is not an importable package.  Import the module as
+    ``ml_models`` in that case and register a ``backend.ml_models`` alias so
+    ``pickle.load`` can still resolve the recorded class paths.
     """
-    project_root = Path(__file__).resolve().parents[2]
-    if str(project_root) not in sys.path:
-        sys.path.insert(0, str(project_root))
+    backend_dir = Path(__file__).resolve().parents[1]
+    project_root = backend_dir.parent
+    for candidate in (project_root, backend_dir):
+        if str(candidate) not in sys.path:
+            sys.path.insert(0, str(candidate))
 
     try:
-        import backend.ml_models  # noqa: F401
+        import backend.ml_models as ml_models_module
     except ImportError:
-        import ml_models  # noqa: F401
+        import ml_models as ml_models_module
+
+        backend_package = sys.modules.get("backend")
+        if backend_package is None:
+            backend_package = types.ModuleType("backend")
+            backend_package.__path__ = []  # type: ignore[attr-defined]
+            sys.modules["backend"] = backend_package
+        sys.modules.setdefault("backend.ml_models", ml_models_module)
+        setattr(backend_package, "ml_models", ml_models_module)
 
 
 def _normalise_label_map(raw: Any) -> dict[int, str]:
