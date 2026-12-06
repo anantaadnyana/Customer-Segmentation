@@ -80,6 +80,12 @@ export interface CategoricalTop {
   lift_vs_overall: number;
 }
 
+export interface ClusterRecommendation {
+  title: string;
+  detail: string;
+  stakeholder_kpi: string;
+}
+
 export interface ClusterProfile {
   cluster_label: number;
   cluster_name: string;
@@ -90,6 +96,7 @@ export interface ClusterProfile {
   categorical_distribution: Record<string, Record<string, number>>;
   categorical_top: Record<string, CategoricalTop>;
   categorical_lift: Record<string, Record<string, number>>;
+  recommendation?: ClusterRecommendation;
 }
 
 export interface ArtifactValidation {
@@ -189,6 +196,10 @@ export interface CustomerOrderInput {
 export interface ClusterPredictionResponse {
   cluster_label: number;
   cluster_name: string;
+  recommendation: string;
+  recommendation_title: string;
+  recommendation_detail: string;
+  stakeholder_kpi: string;
 }
 
 export interface BatchPredictionResult {
@@ -197,6 +208,9 @@ export interface BatchPredictionResult {
   cluster_name: string;
   persona_name: string;
   recommendation: string;
+  recommendation_title: string;
+  recommendation_detail: string;
+  stakeholder_kpi: string;
 }
 
 export interface BatchPredictResponse {
@@ -214,6 +228,9 @@ export interface PredictionLogItem {
   cluster_name: string;
   created_at: string;
   recommendation?: string;
+  recommendation_title?: string;
+  recommendation_detail?: string;
+  stakeholder_kpi?: string;
   input: CustomerOrderInput;
 }
 

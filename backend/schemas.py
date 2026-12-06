@@ -37,6 +37,9 @@ class PredictResponse(BaseModel):
     persona_name: str
     decision_rule_path: str
     recommendation: str
+    recommendation_title: str
+    recommendation_detail: str
+    stakeholder_kpi: str
     profile: Optional[ClusterProfile] = None
 
 
@@ -46,6 +49,9 @@ class BatchPrediction(BaseModel):
     cluster_name: str
     persona_name: str
     recommendation: str
+    recommendation_title: str
+    recommendation_detail: str
+    stakeholder_kpi: str
 
 
 class BatchPredictResponse(BaseModel):
@@ -77,6 +83,10 @@ class HealthResponse(BaseModel):
 class ClusterPredictionResponse(BaseModel):
     cluster_label: int
     cluster_name: str
+    recommendation: str
+    recommendation_title: str
+    recommendation_detail: str
+    stakeholder_kpi: str
 
 
 class ClusterDataResponse(BaseModel):
@@ -96,6 +106,9 @@ class PredictionLogItem(BaseModel):
     cluster_name: str
     created_at: datetime
     recommendation: Optional[str] = None
+    recommendation_title: Optional[str] = None
+    recommendation_detail: Optional[str] = None
+    stakeholder_kpi: Optional[str] = None
     input: Dict[str, Any]
 
 

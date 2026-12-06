@@ -434,7 +434,7 @@ function BatchDistribution({
         <div className="overflow-x-auto rounded-xl border border-slate-100">
           <table className="min-w-full text-left text-xs">
             <thead><tr className="border-b border-slate-100 bg-slate-50 text-[10px] font-bold uppercase tracking-wide text-slate-400"><th className="px-3 py-2.5">Baris</th><th className="px-3 py-2.5">Cluster</th><th className="px-3 py-2.5">Rekomendasi bisnis</th></tr></thead>
-            <tbody>{visibleResults.map((result) => <tr key={result.row} className="border-b border-slate-50 last:border-0"><td className="px-3 py-3 text-slate-500">{result.row}</td><td className="whitespace-nowrap px-3 py-3"><span className="inline-flex items-center gap-2 font-semibold text-slate-700"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: clusterColor(result.cluster_id) }} />{result.cluster_name}</span></td><td className="px-3 py-3 leading-5 text-slate-600">{result.recommendation}</td></tr>)}</tbody>
+            <tbody>{visibleResults.map((result) => <tr key={result.row} className="border-b border-slate-50 last:border-0"><td className="px-3 py-3 text-slate-500">{result.row}</td><td className="whitespace-nowrap px-3 py-3 align-top"><span className="inline-flex items-center gap-2 font-semibold text-slate-700"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: clusterColor(result.cluster_id) }} />{result.cluster_name}</span></td><td className="px-3 py-3 leading-5 text-slate-600"><p className="font-bold text-slate-800">{result.recommendation_title}</p><p className="mt-0.5">{result.recommendation_detail}</p><p className="mt-1 text-[10px] font-semibold text-indigo-600">{result.stakeholder_kpi}</p></td></tr>)}</tbody>
           </table>
         </div>
         {visibleResults.length === 0 && <p className="py-5 text-center text-xs text-slate-500">Tidak ada hasil untuk cluster ini.</p>}
@@ -937,6 +937,21 @@ export default function SimulatorPage() {
                   )}
                 </div>
 
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                    Rekomendasi bisnis
+                  </p>
+                  <p className="mt-1 text-sm font-bold leading-5 text-slate-900">
+                    {prediction.recommendation_title}
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">
+                    {prediction.recommendation_detail}
+                  </p>
+                  <p className="mt-2 text-[10px] font-semibold text-indigo-600">
+                    {prediction.stakeholder_kpi}
+                  </p>
+                </div>
+
                 {activeProfile && (
                   <>
                     <div>
@@ -1123,6 +1138,7 @@ export default function SimulatorPage() {
                       <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                         <th className="px-2 py-2">Waktu</th>
                         <th className="px-2 py-2">Cluster</th>
+                        <th className="px-2 py-2">Rekomendasi bisnis</th>
                         <th className="px-2 py-2">Kategori</th>
                         <th className="px-2 py-2">Nilai order</th>
                         <th className="px-2 py-2">Lokasi</th>
@@ -1147,6 +1163,21 @@ export default function SimulatorPage() {
                               />
                               {item.cluster_name}
                             </span>
+                          </td>
+                          <td className="min-w-[280px] px-2 py-3 align-top">
+                            <p className="font-bold text-slate-700">
+                              {item.recommendation_title ?? "Rekomendasi bisnis"}
+                            </p>
+                            <p className="mt-0.5 leading-5 text-slate-500">
+                              {item.recommendation_detail ??
+                                item.recommendation ??
+                                "—"}
+                            </p>
+                            {item.stakeholder_kpi && (
+                              <p className="mt-1 text-[10px] font-semibold text-indigo-600">
+                                {item.stakeholder_kpi}
+                              </p>
+                            )}
                           </td>
                           <td className="whitespace-nowrap px-2 py-3 text-slate-500">
                             {item.input.product_category}

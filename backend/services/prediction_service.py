@@ -10,6 +10,7 @@ try:
     from ..db.connection import Database, DatabaseUnavailable
     from ..repositories.predictions import fetch_predictions, insert_prediction
     from ..schemas import PredictionHistoryResponse, PredictionLogItem
+    from .recommendations import get_cluster_recommendation
 except ImportError:  # Allows running `uvicorn main:app` from backend/.
     from db.connection import Database, DatabaseUnavailable  # type: ignore[no-redef]
     from repositories.predictions import (  # type: ignore[no-redef]
@@ -19,6 +20,9 @@ except ImportError:  # Allows running `uvicorn main:app` from backend/.
     from schemas import (  # type: ignore[no-redef]
         PredictionHistoryResponse,
         PredictionLogItem,
+    )
+    from services.recommendations import (  # type: ignore[no-redef]
+        get_cluster_recommendation,
     )
 
 logger = logging.getLogger(__name__)
@@ -45,9 +49,16 @@ def log_prediction(
 
     try:
         with database.session() as session:
+            recommendation = get_cluster_recommendation(cluster_id)
             insert_prediction(
                 session,
-                payload=payload,
+                payload={
+                    **payload,
+                    "recommendation": recommendation["detail"],
+                    "recommendation_title": recommendation["title"],
+                    "recommendation_detail": recommendation["detail"],
+                    "stakeholder_kpi": recommendation["stakeholder_kpi"],
+                },
                 cluster_id=cluster_id,
                 cluster_name=cluster_name,
                 user_id=user_id,
@@ -76,11 +87,17 @@ def log_predictions(
     try:
         with database.session() as session:
             for prediction in predictions:
+                recommendation = get_cluster_recommendation(
+                    int(prediction["cluster_id"])
+                )
                 insert_prediction(
                     session,
                     payload={
                         **prediction["payload"],
-                        "recommendation": prediction.get("recommendation"),
+                        "recommendation": recommendation["detail"],
+                        "recommendation_title": recommendation["title"],
+                        "recommendation_detail": recommendation["detail"],
+                        "stakeholder_kpi": recommendation["stakeholder_kpi"],
                     },
                     cluster_id=prediction["cluster_id"],
                     cluster_name=prediction["cluster_name"],
@@ -124,8 +141,23 @@ def get_prediction_history(
             "Failed to query prediction history from PostgreSQL"
         ) from exc
 
+    items: list[PredictionLogItem] = []
+    for row in rows:
+        recommendation = get_cluster_recommendation(int(row["cluster_id"]))
+        items.append(
+            PredictionLogItem(
+                **{
+                    **row,
+                    "recommendation": recommendation["detail"],
+                    "recommendation_title": recommendation["title"],
+                    "recommendation_detail": recommendation["detail"],
+                    "stakeholder_kpi": recommendation["stakeholder_kpi"],
+                }
+            )
+        )
+
     return PredictionHistoryResponse(
-        items=[PredictionLogItem(**row) for row in rows],
+        items=items,
         limit=limit,
         total=total,
         database_enabled=True,

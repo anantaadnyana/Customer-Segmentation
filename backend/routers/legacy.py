@@ -23,6 +23,7 @@ try:
     )
     from ..services.artifact_store import AppArtifacts
     from ..services.feature_pipeline import cluster_name, predict_cluster
+    from ..services.recommendations import get_cluster_recommendation
 except ImportError:  # Allows running `uvicorn main:app` from backend/.
     from auth import get_current_user  # type: ignore[no-redef]
     from schemas import (  # type: ignore[no-redef]
@@ -36,6 +37,9 @@ except ImportError:  # Allows running `uvicorn main:app` from backend/.
     from services.feature_pipeline import (  # type: ignore[no-redef]
         cluster_name,
         predict_cluster,
+    )
+    from services.recommendations import (  # type: ignore[no-redef]
+        get_cluster_recommendation,
     )
 
 logger = logging.getLogger(__name__)
@@ -94,11 +98,16 @@ def _profile_for_label(
     )
 
 
-def _recommendation(name: str) -> str:
-    return (
-        f"Gunakan profil {name} untuk menyusun strategi CRM, harga, dan logistik "
-        "yang sesuai dengan perilaku pelanggan pada klaster ini."
-    )
+def _recommendation_fields(cluster_label: int) -> dict[str, str]:
+    recommendation = get_cluster_recommendation(cluster_label)
+    return {
+        "recommendation": (
+            f"{recommendation['title']}. {recommendation['detail']}"
+        ),
+        "recommendation_title": recommendation["title"],
+        "recommendation_detail": recommendation["detail"],
+        "stakeholder_kpi": recommendation["stakeholder_kpi"],
+    }
 
 
 @router.get("/summary", include_in_schema=False)
@@ -122,13 +131,17 @@ def legacy_predict(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    recommendation = _recommendation_fields(label)
     return PredictResponse(
         cluster_id=label,
         persona_name=name,
         decision_rule_path=(
             f"ManualKPrototypes distance assignment (k={artifacts.k})"
         ),
-        recommendation=_recommendation(name),
+        recommendation=recommendation["recommendation"],
+        recommendation_title=recommendation["recommendation_title"],
+        recommendation_detail=recommendation["recommendation_detail"],
+        stakeholder_kpi=recommendation["stakeholder_kpi"],
         profile=_profile_for_label(artifacts, label, name),
     )
 
@@ -174,12 +187,14 @@ async def legacy_predict_batch(
 
         key = str(label)
         distribution[key] = distribution.get(key, 0) + 1
+        recommendation = _recommendation_fields(label)
         results.append(
             BatchPrediction(
                 row=len(results) + 1,
                 cluster_id=label,
+                cluster_name=name,
                 persona_name=name,
-                recommendation=_recommendation(name),
+                **recommendation,
             )
         )
 

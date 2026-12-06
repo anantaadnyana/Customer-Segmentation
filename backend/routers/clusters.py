@@ -38,6 +38,7 @@ try:
         get_prediction_history as fetch_prediction_history,
     )
     from ..services.prediction_service import log_prediction, log_predictions
+    from ..services.recommendations import get_cluster_recommendation
 except ImportError:  # Allows running `uvicorn main:app` from backend/.
     from auth import AuthUser, get_current_user  # type: ignore[no-redef]
     from config import (  # type: ignore[no-redef]
@@ -72,6 +73,9 @@ except ImportError:  # Allows running `uvicorn main:app` from backend/.
         log_prediction,
         log_predictions,
     )
+    from services.recommendations import (  # type: ignore[no-redef]
+        get_cluster_recommendation,
+    )
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/clusters", tags=["clusters"])
@@ -92,17 +96,64 @@ def _get_database(request: Request):
     return getattr(request.app.state, "database", None)
 
 
-def _recommendation(name: str) -> str:
-    return (
-        f"Gunakan profil {name} untuk menyusun strategi CRM, harga, dan logistik "
-        "yang sesuai dengan perilaku pelanggan pada klaster ini."
-    )
+def _recommendation_fields(cluster_label: int) -> dict[str, str]:
+    recommendation = get_cluster_recommendation(cluster_label)
+    return {
+        "recommendation": (
+            f"{recommendation['title']}. {recommendation['detail']}"
+        ),
+        "recommendation_title": recommendation["title"],
+        "recommendation_detail": recommendation["detail"],
+        "stakeholder_kpi": recommendation["stakeholder_kpi"],
+    }
+
+
+def _with_recommendations(summary: dict[str, Any]) -> dict[str, Any]:
+    """Attach canonical recommendations to each cluster profile."""
+    clusters = summary.get("clusters")
+    if isinstance(clusters, list):
+        enriched_clusters = []
+        for cluster in clusters:
+            if not isinstance(cluster, dict):
+                enriched_clusters.append(cluster)
+                continue
+            label = cluster.get("cluster_label")
+            if label is None:
+                enriched_clusters.append(cluster)
+                continue
+            enriched_clusters.append(
+                {
+                    **cluster,
+                    "recommendation": get_cluster_recommendation(int(label)),
+                }
+            )
+        return {**summary, "clusters": enriched_clusters}
+
+    if isinstance(clusters, dict):
+        enriched_clusters = {}
+        for key, cluster in clusters.items():
+            if not isinstance(cluster, dict):
+                enriched_clusters[key] = cluster
+                continue
+            raw_label = cluster.get("cluster_label", key)
+            try:
+                label = int(raw_label)
+            except (TypeError, ValueError):
+                enriched_clusters[key] = cluster
+                continue
+            enriched_clusters[key] = {
+                **cluster,
+                "recommendation": get_cluster_recommendation(label),
+            }
+        return {**summary, "clusters": enriched_clusters}
+
+    return summary
 
 
 @router.get("/summary")
 def get_cluster_summary(request: Request) -> dict[str, Any]:
     """Return the complete cluster_summary.json payload."""
-    return _get_artifacts(request).summary
+    return _with_recommendations(_get_artifacts(request).summary)
 
 
 @router.get("/data", response_model=ClusterDataResponse)
@@ -169,7 +220,11 @@ def predict_customer(
         user_id=user.id,
     )
 
-    return ClusterPredictionResponse(cluster_label=label, cluster_name=name)
+    return ClusterPredictionResponse(
+        cluster_label=label,
+        cluster_name=name,
+        **_recommendation_fields(label),
+    )
 
 
 @router.post("/predict/batch", response_model=BatchPredictResponse)
@@ -222,16 +277,20 @@ async def predict_customer_batch(
         raise HTTPException(status_code=500, detail="Model returned an unsupported cluster label")
 
     distribution = {f"C{label}": int((labels == label).sum()) for label in range(5)}
-    results = [
-        BatchPrediction(
-            row=index,
-            cluster_id=int(label),
-            cluster_name=cluster_name(artifacts, int(label)),
-            persona_name=cluster_name(artifacts, int(label)),
-            recommendation=_recommendation(cluster_name(artifacts, int(label))),
+    results = []
+    for index, label in enumerate(labels, start=1):
+        label_int = int(label)
+        name = cluster_name(artifacts, label_int)
+        recommendation = _recommendation_fields(label_int)
+        results.append(
+            BatchPrediction(
+                row=index,
+                cluster_id=label_int,
+                cluster_name=name,
+                persona_name=name,
+                **recommendation,
+            )
         )
-        for index, label in enumerate(labels, start=1)
-    ]
     log_predictions(
         _get_database(request),
         predictions=[
