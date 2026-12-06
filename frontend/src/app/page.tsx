@@ -164,55 +164,6 @@ export default function Home() {
         />
       </section>
 
-      <section className="mt-5">
-        <SectionCard
-          title="Rekomendasi Strategi Bisnis per Segmen"
-          description="Matriks tindakan operasional dan target KPI untuk setiap klaster hasil model."
-        >
-          {data.clusters.some((cluster) => cluster.recommendation) ? (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {[...data.clusters]
-                .sort((a, b) => a.cluster_label - b.cluster_label)
-                .map((cluster) => {
-                  const recommendation = cluster.recommendation;
-                  if (!recommendation) return null;
-                  return (
-                    <article
-                      key={cluster.cluster_label}
-                      className="rounded-xl border border-slate-200 bg-white p-4"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{
-                            backgroundColor: clusterColor(cluster.cluster_label),
-                          }}
-                        />
-                        <p className="text-xs font-bold text-slate-700">
-                          C{cluster.cluster_label} · {cluster.cluster_name}
-                        </p>
-                      </div>
-                      <p className="mt-2 text-xs font-bold text-indigo-700">
-                        {recommendation.title}
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-slate-600">
-                        {recommendation.detail}
-                      </p>
-                      <p className="mt-2 border-t border-slate-100 pt-2 text-[10px] font-semibold leading-4 text-slate-500">
-                        {recommendation.stakeholder_kpi}
-                      </p>
-                    </article>
-                  );
-                })}
-            </div>
-          ) : (
-            <p className="text-xs text-slate-400">
-              Rekomendasi bisnis belum tersedia pada ringkasan klaster.
-            </p>
-          )}
-        </SectionCard>
-      </section>
-
       {kpis && (
         <section className="mt-5">
           <SectionCard

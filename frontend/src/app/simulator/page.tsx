@@ -193,7 +193,7 @@ function createDefaultForm(): FormValues {
     numeric: {
       item_price_usd: "120",
       quantity: "2",
-      total_order_value_usd: "240",
+      total_order_value_usd: calculateOrderValue("120", "2"),
       return_rate: "0.08",
       fraud_rate: "0.02",
       customer_review_score: "4.3",
@@ -217,12 +217,45 @@ function toInputValue(value: number | undefined): string {
   return String(Number(value.toFixed(2)));
 }
 
+function calculateOrderValue(itemPrice: string, quantity: string): string {
+  if (itemPrice.trim() === "" || quantity.trim() === "") return "";
+
+  const price = Number(itemPrice);
+  const itemCount = Number(quantity);
+  const total = price * itemCount;
+
+  if (
+    !Number.isFinite(price) ||
+    !Number.isFinite(itemCount) ||
+    !Number.isFinite(total) ||
+    price < 0 ||
+    itemCount < 0
+  ) {
+    return "";
+  }
+
+  return String(Number(total.toFixed(2)));
+}
+
+function categoricalLabel(key: CategoricalKey, value: string): string {
+  return (
+    CATEGORICAL_FIELDS.find((field) => field.key === key)?.options.find(
+      (option) => option.value === value,
+    )?.label ?? value
+  );
+}
+
 function formFromProfile(profile: ClusterProfile): FormValues {
   const numeric = {} as Record<NumericKey, string>;
 
   for (const field of NUMERIC_FIELDS) {
     numeric[field.key] = toInputValue(profile.numeric_means[field.key]);
   }
+
+  numeric.total_order_value_usd = calculateOrderValue(
+    numeric.item_price_usd,
+    numeric.quantity,
+  );
 
   const categorical = {} as Record<CategoricalKey, string>;
   for (const field of CATEGORICAL_FIELDS) {
@@ -474,7 +507,7 @@ export default function SimulatorPage() {
   const [historyMaxOrder, setHistoryMaxOrder] = useState("");
   const [historySort, setHistorySort] = useState<"newest" | "oldest" | "order-desc" | "order-asc">("newest");
   const [historyPage, setHistoryPage] = useState(1);
-  const historyPageSize = 10;
+  const [historyPageSize, setHistoryPageSize] = useState(10);
 
   const profiles = useMemo(
     () =>
@@ -515,10 +548,18 @@ export default function SimulatorPage() {
   const pagedHistory = filteredHistory.slice((historyPage - 1) * historyPageSize, historyPage * historyPageSize);
 
   function updateNumeric(key: NumericKey, value: string) {
-    setForm((current) => ({
-      ...current,
-      numeric: { ...current.numeric, [key]: value },
-    }));
+    setForm((current) => {
+      const numeric = { ...current.numeric, [key]: value };
+
+      if (key === "item_price_usd" || key === "quantity") {
+        numeric.total_order_value_usd = calculateOrderValue(
+          numeric.item_price_usd,
+          numeric.quantity,
+        );
+      }
+
+      return { ...current, numeric };
+    });
   }
 
   function updateCategorical(key: CategoricalKey, value: string) {
@@ -776,9 +817,23 @@ export default function SimulatorPage() {
                     onChange={(event) =>
                       updateNumeric(field.key, event.target.value)
                     }
-                    className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+                    readOnly={field.key === "total_order_value_usd"}
+                    aria-describedby={
+                      field.key === "total_order_value_usd"
+                        ? "total-order-value-hint"
+                        : undefined
+                    }
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 read-only:bg-slate-50 read-only:text-slate-500"
                     required
                   />
+                  {field.key === "total_order_value_usd" && (
+                    <span
+                      id="total-order-value-hint"
+                      className="mt-1 block text-[10px] text-slate-400"
+                    >
+                      Otomatis dihitung dari harga item × jumlah item.
+                    </span>
+                  )}
                 </label>
               ))}
 
@@ -1180,13 +1235,19 @@ export default function SimulatorPage() {
                             )}
                           </td>
                           <td className="whitespace-nowrap px-2 py-3 text-slate-500">
-                            {item.input.product_category}
+                            {categoricalLabel(
+                              "product_category",
+                              item.input.product_category,
+                            )}
                           </td>
                           <td className="whitespace-nowrap px-2 py-3 text-slate-500">
                             {formatCurrency(item.input.total_order_value_usd)}
                           </td>
                           <td className="whitespace-nowrap px-2 py-3 text-slate-500">
-                            {item.input.location_type}
+                            {categoricalLabel(
+                              "location_type",
+                              item.input.location_type,
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -1194,7 +1255,26 @@ export default function SimulatorPage() {
                   </table>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                    <p className="text-[11px] text-slate-500">{filteredHistory.length} hasil · Halaman {Math.min(historyPage, historyPageCount)} dari {historyPageCount}</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <p className="text-[11px] text-slate-500">{filteredHistory.length} hasil · Halaman {Math.min(historyPage, historyPageCount)} dari {historyPageCount}</p>
+                      <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-600">
+                        Baris per halaman
+                        <select
+                          value={historyPageSize}
+                          onChange={(event) => {
+                            setHistoryPageSize(Number(event.target.value));
+                            setHistoryPage(1);
+                          }}
+                          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-[11px]"
+                        >
+                          {[10, 25, 50, 100].map((pageSize) => (
+                            <option key={pageSize} value={pageSize}>
+                              {pageSize}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => setHistoryPage((page) => Math.max(1, page - 1))} disabled={historyPage <= 1} className="h-8 rounded-lg border border-slate-200 px-3 text-[11px] font-semibold disabled:opacity-40">Sebelumnya</button>
                       <button type="button" onClick={() => setHistoryPage((page) => Math.min(historyPageCount, page + 1))} disabled={historyPage >= historyPageCount} className="h-8 rounded-lg border border-slate-200 px-3 text-[11px] font-semibold disabled:opacity-40">Berikutnya</button>
